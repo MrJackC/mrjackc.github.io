@@ -1,0 +1,85 @@
+---
+import "../styles/tech-deck.css";
+import type { TechStackItem } from "../data/personal";
+import { url } from "../utils/url-utils";
+interface Props {
+	technologies: TechStackItem[];
+}
+const { technologies } = Astro.props;
+const first = technologies[0];
+---
+
+<section class="tech-deck" aria-labelledby="tech-heading" data-tech-deck>
+	<div class="tech-deck-heading">
+		<div>
+			<span class="eyebrow">THE TOOLS BEHIND THE IDEAS</span>
+			<h2 id="tech-heading">
+				从后端逻辑，到前端体验<span class="accent">。</span>
+			</h2>
+			<p>用熟悉的技术，把一个想法完整地做出来。</p>
+		</div>
+		<span class="tech-deck-hint">
+			<span aria-hidden="true">↗</span> 选择技术，点亮上方工作台
+		</span>
+	</div>
+	<div class="tech-cards" role="group" aria-label="选择要展示的技术">
+		{technologies.map((tech, index) => (
+			<button
+				type="button"
+				class="tech-card"
+				style={`--tech-color:${tech.color}`}
+				data-tech-id={tech.id}
+				data-tech-name={tech.name}
+				data-tech-description={tech.description}
+				data-tech-category={tech.category}
+				data-tech-color={tech.color}
+				aria-pressed={index === 0 ? "true" : "false"}
+				aria-controls="technology-detail"
+			>
+				<span class="tech-card-top">
+					<span class="tech-index">0{index + 1}</span>
+					<span class="tech-category">
+						{tech.category}
+						<span aria-hidden="true"> / </span>
+						{tech.category === "后端" ? "BACKEND" : "FRONTEND"}
+					</span>
+				</span>
+				<span class="tech-logo-wrap">
+					<img src={url(tech.logo)} alt="" width="54" height="54" loading="eager" />
+					<span class="tech-logo-shadow" aria-hidden="true"></span>
+				</span>
+				<span class="tech-card-title">
+					{tech.name}
+					<span class="tech-card-indicator" aria-hidden="true">
+						↗
+					</span>
+				</span>
+				<span class="tech-description">{tech.description}</span>
+				<span class="tech-card-edge" aria-hidden="true"></span>
+			</button>
+		))}
+	</div>
+	<div
+		class="tech-detail"
+		id="technology-detail"
+		role="status"
+		aria-live="polite"
+		aria-atomic="true"
+		style={first ? `--tech-color:${first.color}` : undefined}
+	>
+		<span class="tech-detail-dot" aria-hidden="true"></span>
+		<span class="tech-detail-name" data-tech-detail-name>
+			{first?.name}
+		</span>
+		<span class="tech-detail-divider" aria-hidden="true">
+			/
+		</span>
+		<span data-tech-detail-description>{first?.description}</span>
+		<span class="tech-detail-label" data-tech-detail-category>
+			{first?.category}
+		</span>
+	</div>
+</section>
+<script>
+	import "../scripts/tech-deck";
+</script>

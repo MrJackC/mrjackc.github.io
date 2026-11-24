@@ -1,0 +1,57 @@
+---
+import SiteLayout from "../layouts/SiteLayout.astro";
+import Icon from "../components/Icon.astro";
+import { personal } from "../data/personal";
+import { url } from "../utils/url-utils";
+---
+
+<SiteLayout title="关于我" active="about">
+	<section class="page-heading">
+		<span class="eyebrow">THE PERSON BEHIND THIS SPACE</span>
+		<h1>
+			你好，我是 {personal.name}
+			<span class="accent">。</span>
+		</h1>
+		<p>{personal.role} · 用技术把想法变成现实。</p>
+	</section>
+	<section class="about-layout">
+		<div class="about-copy">
+			<h2>
+				世界很大，
+				<br />
+				好奇心可以再多一点。
+			</h2>
+			<p>{personal.about}</p>
+			<p>{personal.intro}</p>
+			<div class="about-interests">
+				{personal.interests.map((interest) => (
+					<span>{interest}</span>
+				))}
+			</div>
+			<button type="button" class="button button-primary" data-open-contact>
+				和我打个招呼 <Icon name="diagonal" size={17} />
+			</button>
+			<div class="about-details">
+				<h3>关于这个小站</h3>
+				<p>
+					这里基于{" "}
+					<a href="https://github.com/saicaca/fuwari" target="_blank" rel="noopener noreferrer">
+						Fuwari
+					</a>{" "}
+					与 Astro
+					搭建，保留轻量的阅读体验，加入了独立的个人展示首页。希望它既是一个记录的地方，也是一张能慢慢完善的个人名片。
+				</p>
+			</div>
+		</div>
+		<img
+			class="about-photo"
+			src={url("/media/forest.jpg")}
+			alt="阳光穿过树林，照亮林间的小路"
+			width="800"
+			height="1000"
+		/>
+	</section>
+	<p class="content-note">
+		当前为视觉预览：昵称、介绍、兴趣标签与配图是可替换的示例，尚未填写真实个人联系方式。
+	</p>
+</SiteLayout>

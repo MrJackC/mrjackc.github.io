@@ -1,0 +1,210 @@
+---
+import "../styles/workstation.css";
+import type { TechStackItem } from "../data/personal";
+import { projects } from "../data/projects";
+import ProjectSelector from "./ProjectSelector.astro";
+import { url } from "../utils/url-utils";
+interface Props {
+	name: string;
+	initials: string;
+	count: number;
+	techStack: TechStackItem[];
+}
+const { name, initials, count, techStack } = Astro.props;
+---
+
+<div class="workstation-showcase">
+	<div
+		class="workstation-scene"
+		data-scene-state="loading"
+		data-name={name}
+		data-initials={initials}
+		data-count={count}
+		data-stack={JSON.stringify(techStack.map((tech) => ({ ...tech, logo: url(tech.logo) })))}
+		data-selected-tech={techStack[0]?.id}
+		data-screen-mode="technology"
+		data-projects={JSON.stringify(
+			projects.map((project) => ({ ...project, preview: url(project.preview) })),
+		)}
+		aria-label={`全栈开发者的三维工作台：${techStack.map((tech) => tech.name).join("、")}`}
+	>
+		<div class="workstation-topline">
+			<span>THE CURIOUS WORKSPACE</span>
+			<span class="workstation-edition">INTERACTIVE / 3D</span>
+		</div>
+		<div class="workstation-fallback" aria-hidden="true">
+			<svg viewBox="0 0 600 520" fill="none" xmlns="http://www.w3.org/2000/svg">
+				<defs>
+					<linearGradient
+						id="case"
+						x1="130"
+						y1="90"
+						x2="410"
+						y2="320"
+						gradientUnits="userSpaceOnUse"
+					>
+						<stop stop-color="#D6EBD8" />
+						<stop offset="1" stop-color="#68968E" />
+					</linearGradient>
+					<linearGradient
+						id="platform"
+						x1="100"
+						y1="300"
+						x2="480"
+						y2="450"
+						gradientUnits="userSpaceOnUse"
+					>
+						<stop stop-color="#426B60" />
+						<stop offset="1" stop-color="#152831" />
+					</linearGradient>
+				</defs>
+				<ellipse cx="300" cy="429" rx="216" ry="31" fill="#020A0A" opacity=".3" />
+				<path
+					d="M76 340 344 273 530 363 262 444Z"
+					fill="url(#platform)"
+					stroke="#8DCFB3"
+					stroke-width="2"
+				/>
+				<path d="m76 340 186 89 268-66v16l-268 67-186-89Z" fill="#1B3432" stroke="#6CE3B3" />
+				<path d="m229 292 68-17 45 21-69 19Z" fill="#BADACB" />
+				<path d="M269 251v47l25-7v-47Z" fill="#91BDA8" />
+				<path
+					d="m154 126 220-37q18-3 22 15l15 153q2 16-15 19l-220 40q-18 3-20-16l-19-151q-2-19 17-23Z"
+					fill="url(#case)"
+					stroke="#C3F2D5"
+					stroke-width="2"
+				/>
+				<path d="m157 144 215-37 14 145-213 38Z" fill="#102A29" />
+				<path d="m172 168 188-32" stroke="#538873" stroke-width="2" />
+				<text
+					x="177"
+					y="208"
+					fill="#A0F9D0"
+					font-family="monospace"
+					font-size="36"
+					transform="rotate(-10 177 208)"
+				>
+					{name}
+				</text>
+				<text
+					x="180"
+					y="240"
+					fill="#B3D6C5"
+					font-family="monospace"
+					font-size="12"
+					transform="rotate(-10 180 240)"
+				>
+					STAY CURIOUS_
+				</text>
+				<circle cx="383" cy="265" r="3" fill="#9BFFD1" />
+				<path d="m148 344 132-32 82 37-132 33Z" fill="#C4DCD0" stroke="#779D8C" />
+				{Array.from({ length: 3 }, (_, row) =>
+					Array.from({ length: 9 }, (_, col) => (
+						<path
+							d={`m${163 + col * 14 + row * 18} ${342 - col * 3.4 + row * 9} 10-2.4 10 4.6-10 2.4Z`}
+							fill={col === 0 ? "#B9A4E6" : "#608D79"}
+						/>
+					)),
+				)}
+				<ellipse cx="434" cy="324" rx="43" ry="17" fill="#223A36" stroke="#8AF9C6" />
+				<rect
+					x="402"
+					y="230"
+					width="61"
+					height="62"
+					rx="18"
+					fill="#B8D8CE"
+					transform="rotate(-6 402 230)"
+				/>
+				<rect
+					x="391"
+					y="180"
+					width="81"
+					height="63"
+					rx="20"
+					fill="#C0AFE4"
+					transform="rotate(-6 391 180)"
+				/>
+				<rect
+					x="400"
+					y="194"
+					width="64"
+					height="31"
+					rx="12"
+					fill="#17272C"
+					transform="rotate(-6 400 194)"
+				/>
+				<path d="M418 204v10m27-13v10" stroke="#91F7C8" stroke-width="6" stroke-linecap="round" />
+				<path d="m445 172-1-17" stroke="#AFCAC5" stroke-width="4" />
+				<circle cx="444" cy="151" r="7" fill="#A0FBD3" />
+				<path
+					d="M103 256C35 139 175 40 351 66c135 20 220 125 158 211"
+					stroke="#A996DE"
+					stroke-width="2"
+					opacity=".65"
+				/>
+				<circle cx="105" cy="116" r="6" fill="#A0FBD3" />
+				<circle cx="510" cy="154" r="5" fill="#C6B1F5" />
+			</svg>
+		</div>
+		<canvas
+			class="workstation-canvas"
+			aria-label="三维工作台，拖动可以旋转视角"
+			role="img"
+		></canvas>
+		<p class="workstation-hint" data-scene-status role="status">
+			正在布置我的数字工作台…
+		</p>
+		<div class="workstation-controls" role="group" aria-label="三维场景控制">
+			<button
+				type="button"
+				data-scene-pause
+				aria-label="暂停 3D 动画"
+				aria-pressed="false"
+				disabled
+			>
+				<span aria-hidden="true">Ⅱ</span> 暂停动画
+			</button>
+			<button type="button" data-scene-reset aria-label="重置 3D 视角" disabled>
+				<span aria-hidden="true">↺</span> 重置视角
+			</button>
+		</div>
+	</div>
+	<ProjectSelector />
+</div>
+<script>
+	const host = document.querySelector<HTMLElement>(".workstation-scene");
+	if (host) {
+		let initialized = false;
+		let dispose: (() => void) | undefined;
+		const observer = new IntersectionObserver(
+			async (entries) => {
+				if (!entries[0].isIntersecting || initialized) return;
+				initialized = true;
+				observer.disconnect();
+				try {
+					const { createWorkstation } = await import("../scripts/workstation-scene");
+					if (!host.isConnected) return;
+					dispose = createWorkstation(host, {
+						name: host.dataset.name || "",
+						initials: host.dataset.initials || "",
+						count: Number(host.dataset.count) || 0,
+						techStack: JSON.parse(host.dataset.stack || "[]"),
+						projects: JSON.parse(host.dataset.projects || "[]"),
+					});
+				} catch {
+					host.dataset.sceneState = "fallback";
+					const status = host.querySelector<HTMLElement>("[data-scene-status]");
+					if (status) status.textContent = "当前设备显示静态工作台预览";
+				}
+			},
+			{ rootMargin: "180px" },
+		);
+		observer.observe(host);
+		if (import.meta.hot)
+			import.meta.hot.dispose(() => {
+				observer.disconnect();
+				dispose?.();
+			});
+	}
+</script>

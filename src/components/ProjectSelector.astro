@@ -1,0 +1,45 @@
+---
+import { projects } from "../data/projects";
+import { robotCommands } from "../data/robot";
+---
+
+<div class="screen-selector" data-screen-selector hidden>
+	<div class="screen-selector-label">
+		<span>ON THE SCREEN</span>
+		<a href="#projects">探索作品 ↗</a>
+	</div>
+	<div class="screen-selector-options" role="group" aria-label="显示器内容">
+		<button type="button" data-screen-technology aria-pressed="true">
+			技术栈
+		</button>
+		{projects.map((project) => (
+			<button type="button" data-screen-project={project.id} aria-pressed="false">
+				{project.title.split(" · ")[0]}
+			</button>
+		))}
+	</div>
+	<p data-screen-description role="status">
+		当前选择：技术栈
+	</p>
+	<div class="screen-actions">
+		<button type="button" data-open-screen>
+			查看当前技术
+		</button>
+		<span class="robot-mood" data-robot-mood-label>
+			在线 · 随时一起探索
+		</span>
+	</div>
+	<div class="robot-actions" role="group" aria-label="和机器人互动">
+		{robotCommands.map((command) => (
+			<button type="button" data-robot-action={command.id} aria-pressed="false">
+				<span aria-hidden="true">{command.symbol}</span>
+				{command.label}
+			</button>
+		))}
+	</div>
+	<p class="screen-interaction-hint">点击机器人打招呼，拖动模型探索视角。</p>
+	<p data-scene-feedback role="status" aria-live="polite"></p>
+</div>
+<script>
+	import "../scripts/project-selection";
+</script>

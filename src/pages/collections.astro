@@ -1,0 +1,129 @@
+---
+import SiteLayout from "../layouts/SiteLayout.astro";
+import Icon from "../components/Icon.astro";
+import { collections } from "../data/collections";
+import "../styles/collections.css";
+const categories = [...new Set(collections.map((item) => item.category))];
+const tags = [...new Set(collections.flatMap((item) => item.tags))];
+---
+
+<SiteLayout
+	title="精选收藏"
+	description="收藏值得反复打开的官方文档、开发资源与创作工具。"
+	active="collections"
+>
+	<section class="page-heading collection-heading">
+		<span class="eyebrow">THE DIGITAL SHELF</span>
+		<h1>
+			好东西，慢慢收集<span class="accent">。</span>
+		</h1>
+		<p>
+			一些值得反复打开的文档、工具与灵感入口。
+			<br />
+			保留出处，也留下一点推荐的理由。
+		</p>
+		<span class="collection-starter">起步推荐 · 可自行替换</span>
+	</section>
+	<section class="collection-browser" data-collections aria-label="精选资源">
+		<div class="collection-filters" data-collection-filters hidden>
+			<div class="collection-filter-top">
+				<div class="collection-categories" role="group" aria-label="资源分类">
+					<button type="button" data-resource-category="" aria-pressed="true">
+						全部
+					</button>
+					{categories.map((category) => (
+						<button type="button" data-resource-category={category} aria-pressed="false">
+							{category}
+						</button>
+					))}
+				</div>
+				<label class="collection-search">
+					<Icon name="search" size={17} />
+					<span class="collection-sr-only">搜索资源标题、推荐、来源或标签</span>
+					<input
+						type="search"
+						data-resource-search
+						placeholder="搜索资源、来源或标签…"
+						autocomplete="off"
+					/>
+				</label>
+			</div>
+			<div class="collection-filter-bottom">
+				<label>
+					主题标签{" "}
+					<select data-resource-tag aria-label="按主题标签筛选">
+						<option value="">所有标签</option>
+						{tags.map((tag) => (
+							<option value={tag}>{tag}</option>
+						))}
+					</select>
+				</label>
+				<p data-resource-count role="status" aria-live="polite">
+					{collections.length} 个资源
+				</p>
+				<button type="button" data-resource-reset>
+					清空筛选 ↺
+				</button>
+			</div>
+		</div>
+		<div class="collection-grid">
+			{collections.map((item) => (
+				<article
+					id={`resource-${item.id}`}
+					class="collection-card"
+					style={`--resource-color:${item.color}`}
+					data-resource-card
+					data-category={item.category}
+					data-tags={JSON.stringify(item.tags)}
+					data-search={`${item.title} ${item.publisher} ${item.description} ${item.recommendation} ${item.tags.join(" ")}`.toLocaleLowerCase()}
+				>
+					<div class="collection-card-top">
+						<span class="collection-mark" aria-hidden="true">
+							{item.mark}
+						</span>
+						<span class="collection-category">{item.category}</span>
+						<Icon name="diagonal" size={18} />
+					</div>
+					<h2>
+						<a href={item.url} target="_blank" rel="noopener noreferrer">
+							{item.title}
+						</a>
+					</h2>
+					<p class="collection-description">{item.description}</p>
+					<div class="collection-recommendation">
+						<span>WHY IT'S HERE</span>
+						<p>{item.recommendation}</p>
+					</div>
+					<ul class="collection-tags" aria-label="资源标签">
+						{item.tags.map((tag) => (
+							<li>{tag}</li>
+						))}
+					</ul>
+					<div class="collection-source">
+						<span>来源 · {item.publisher}</span>
+						<a
+							href={item.url}
+							target="_blank"
+							rel="noopener noreferrer"
+							aria-label={`访问 ${item.title} 原始来源`}
+						>
+							访问原站 <Icon name="diagonal" size={13} />
+						</a>
+					</div>
+				</article>
+			))}
+		</div>
+		<div class="collection-empty" data-resource-empty hidden>
+			<Icon name="search" size={32} />
+			<h2>还没有找到这一类收藏</h2>
+			<p>试试更短的关键词，或清空筛选重新看看。</p>
+			<button class="button button-primary" type="button" data-resource-reset>
+				查看全部收藏
+			</button>
+		</div>
+	</section>
+	<p class="collection-source-note">推荐内容为本站简述，完整资料以原始发布者的网站为准。</p>
+</SiteLayout>
+<script>
+	import "../scripts/collections";
+</script>

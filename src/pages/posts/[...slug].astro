@@ -1,0 +1,78 @@
+---
+import type { CollectionEntry } from "astro:content";
+import SiteLayout from "../../layouts/SiteLayout.astro";
+import Icon from "../../components/Icon.astro";
+import { getSortedPosts } from "../../utils/content-utils";
+import { getPostUrlBySlug, url } from "../../utils/url-utils";
+import { personal } from "../../data/personal";
+export async function getStaticPaths() {
+	return (await getSortedPosts()).map((entry) => ({
+		params: { slug: entry.slug },
+		props: { entry },
+	}));
+}
+interface Props {
+	entry: CollectionEntry<"posts">;
+}
+const { entry } = Astro.props;
+const { Content, remarkPluginFrontmatter } = await entry.render();
+const image = entry.data.image;
+const cover = image && (/^https?:\/\//.test(image) ? image : url(image));
+const date = entry.data.published.toISOString().slice(0, 10).replaceAll("-", ".");
+---
+
+<SiteLayout title={entry.data.title} description={entry.data.description} active="blog" article>
+	<article class="article-wrap">
+		<a class="article-back" href={url("/blog/")}>
+			<Icon name="arrow" size={16} /> 返回全部文章
+		</a>
+		<header class="article-heading">
+			<span class="eyebrow">
+				{entry.data.category || "随记"} / {entry.data.kind}
+			</span>
+			<h1 data-pagefind-meta="title">{entry.data.title}</h1>
+			<p>{entry.data.description}</p>
+			<div class="post-meta">
+				<span>{personal.name}</span>
+				<span>·</span>
+				<time datetime={entry.data.published.toISOString()}>{date}</time>
+				<span>·</span>
+				<span>约 {remarkPluginFrontmatter.minutes || 1} 分钟阅读</span>
+			</div>
+			<div class="article-tags">
+				{entry.data.tags.map((tag) => (
+					<a href={`${url("/blog/")}?tag=${encodeURIComponent(tag)}`}>#{tag}</a>
+				))}
+			</div>
+		</header>
+		{cover && <img class="article-cover" src={cover} alt="" width="1000" height="600" />}
+		<div class="article-content" data-pagefind-body>
+			<Content />
+		</div>
+		{(entry.data.sourceAuthor || entry.data.sourceUrl) && (
+			<aside class="article-source">
+				<strong>内容来源</strong>
+				<p>{entry.data.sourceAuthor && `原作者：${entry.data.sourceAuthor}`}</p>
+				{entry.data.sourceUrl && (
+					<a href={entry.data.sourceUrl} target="_blank" rel="noopener noreferrer">
+						查看原文 ↗
+					</a>
+				)}
+			</aside>
+		)}
+		<nav class="article-navigation" aria-label="相邻文章">
+			{entry.data.nextSlug && (
+				<a href={getPostUrlBySlug(entry.data.nextSlug)}>
+					<span>← 上一篇</span>
+					{entry.data.nextTitle}
+				</a>
+			)}
+			{entry.data.prevSlug && (
+				<a href={getPostUrlBySlug(entry.data.prevSlug)}>
+					<span>下一篇 →</span>
+					{entry.data.prevTitle}
+				</a>
+			)}
+		</nav>
+	</article>
+</SiteLayout>

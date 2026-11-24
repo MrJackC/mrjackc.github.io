@@ -1,0 +1,41 @@
+---
+import type { CollectionEntry } from "astro:content";
+import Icon from "./Icon.astro";
+import { getPostUrlBySlug, url } from "../utils/url-utils";
+interface Props {
+	post: CollectionEntry<"posts">;
+}
+const { post } = Astro.props;
+const date = post.data.published.toISOString().slice(0, 10).replaceAll("-", ".");
+const cover = post.data.image || "/media/mountain.jpg";
+const image = /^https?:\/\//.test(cover) ? cover : url(cover);
+---
+
+<article
+	class="post-card"
+	data-post-card
+	data-search={`${post.data.title} ${post.data.description} ${post.data.tags.join(" ")} ${post.body}`.toLowerCase()}
+	data-category={post.data.category}
+>
+	<a class="post-image" href={getPostUrlBySlug(post.slug)} tabindex="-1" aria-hidden="true">
+		<img src={image} alt="" width="600" height="400" loading="lazy" />
+		<span class="image-category">{post.data.category}</span>
+	</a>
+	<div class="post-card-body">
+		<div class="post-meta">
+			<time datetime={post.data.published.toISOString()}>{date}</time>
+			<span>·</span>
+			<span>{post.data.kind}</span>
+		</div>
+		<h3>
+			<a href={getPostUrlBySlug(post.slug)}>{post.data.title}</a>
+		</h3>
+		<p>{post.data.description}</p>
+		<div class="post-card-bottom">
+			<span>#{post.data.tags[0] || "随记"}</span>
+			<a href={getPostUrlBySlug(post.slug)} aria-label={`阅读：${post.data.title}`}>
+				<Icon name="arrow" size={18} />
+			</a>
+		</div>
+	</div>
+</article>

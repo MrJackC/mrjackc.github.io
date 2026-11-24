@@ -1,0 +1,18 @@
+---
+import SiteLayout from "../layouts/SiteLayout.astro";
+import { url } from "../utils/url-utils";
+---
+
+<SiteLayout title="页面未找到">
+	<section class="empty-page">
+		<span class="eyebrow">A LITTLE DETOUR</span>
+		<h1>
+			404<span class="accent">.</span>
+		</h1>
+		<h2>好像走到了一条小路的尽头。</h2>
+		<p>这个页面不存在，回首页继续逛逛吧。</p>
+		<a class="button button-primary" href={url("/")}>
+			回到首页 →
+		</a>
+	</section>
+</SiteLayout>

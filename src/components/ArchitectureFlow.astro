@@ -1,0 +1,356 @@
+---
+import type { Architecture } from "../data/architectures";
+import { personal } from "../data/personal";
+import { url } from "../utils/url-utils";
+import "../styles/architecture.css";
+interface Props {
+	architecture: Architecture;
+	interactiveRequestLab?: boolean;
+}
+const { architecture, interactiveRequestLab = false } = Astro.props;
+const prefix = `architecture-${architecture.id}`;
+const logoFor = (technology: string) => {
+	const key = technology.split("/")[0].trim().toLowerCase();
+	const item = personal.techStack.find((tech) => tech.name.toLowerCase() === key);
+	return item ? { src: url(item.logo), color: item.color } : undefined;
+};
+---
+
+<section
+	class={`architecture-section${architecture.id === "fullstack" && interactiveRequestLab ? " architecture-section-fullstack" : ""}`}
+	data-architecture
+	data-architecture-id={architecture.id}
+	data-interactive-request-lab={interactiveRequestLab ? "true" : "false"}
+	data-result={architecture.result}
+	data-flow-running="false"
+	data-flow-step="0"
+	data-flow-sequence="0"
+	data-flow-result="ready"
+	data-flow-scenario="success"
+	aria-labelledby={`${prefix}-title`}
+>
+	<div class="section-heading">
+		<div>
+			<span class="eyebrow">FROM INTENT TO INTERFACE</span>
+			<h2 id={`${prefix}-title`}>
+				{architecture.title}
+				<span class="accent">。</span>
+			</h2>
+			<p>{architecture.description}</p>
+		</div>
+		<span class="architecture-label">方案演示 · 本地模拟</span>
+	</div>
+	<div class="architecture-board">
+		{architecture.id === "fullstack" && interactiveRequestLab ? (
+			<>
+				<div class="architecture-topline">
+					<span>REQUEST LAB / POST /ideas</span>
+					<span>LOCAL TRACE · NO NETWORK</span>
+				</div>
+				<div class="request-lab" data-request-lab hidden>
+					<form class="request-editor" data-request-form aria-label="编辑示例请求">
+						<div class="request-editor-heading">
+							<span class="request-live-dot" aria-hidden="true"></span>
+							<span>COMPOSE REQUEST</span>
+							<span>
+								POST <code>/ideas</code>
+							</span>
+						</div>
+						<label class="request-scenario-label" for={`${prefix}-scenario`}>
+							运行场景
+						</label>
+						<select id={`${prefix}-scenario`} data-request-scenario data-trace-scenario="success">
+							<option value="success">正常记录 · 201</option>
+							<option value="validation">空标题校验 · 400</option>
+							<option value="rejection">业务规则拒绝 · 422</option>
+						</select>
+						<label class="request-title-label" for={`${prefix}-title-input`}>
+							灵感标题 <span>Unicode · 最多 96 字</span>
+						</label>
+						<input
+							id={`${prefix}-title-input`}
+							data-request-title
+							type="text"
+							maxlength="96"
+							value="打磨个人空间"
+							autocomplete="off"
+							placeholder="写下一条灵感…"
+						/>
+						<div class="request-payload-heading">
+							<span>BODY PREVIEW</span>
+							<span>APPLICATION/JSON</span>
+						</div>
+						<pre class="request-payload"><code data-request-payload>{'{\n  "title": "打磨个人空间"\n}'}</code></pre>
+						<div class="request-editor-actions">
+							<button class="button button-primary" type="submit" data-request-send>
+								<span aria-hidden="true">↗</span>发送模拟请求
+							</button>
+							<button type="button" data-request-reset>
+								重置演示
+							</button>
+						</div>
+					</form>
+					<div class="trace-view">
+						<div class="trace-route-wrap">
+							<div class="trace-route-heading">
+								<span>REQUEST / RESPONSE PATH</span>
+								<span data-trace-id>TRACE · READY</span>
+							</div>
+							<div class="trace-route" data-trace-route>
+								<span class="trace-service-boundary" aria-hidden="true">
+									<span>SPRING SERVICE / 单体服务边界</span>
+								</span>
+								<svg
+									class="trace-wires"
+									viewBox="0 0 1000 440"
+									preserveAspectRatio="none"
+									aria-hidden="true"
+								>
+									<defs>
+										<marker
+											id={`${prefix}-arrow`}
+											markerWidth="8"
+											markerHeight="8"
+											refX="6"
+											refY="4"
+											orient="auto"
+										>
+											<path d="M0 0 8 4 0 8Z" fill="currentColor" />
+										</marker>
+									</defs>
+									<path
+										class="trace-wire trace-wire-request"
+										data-trace-wire="0"
+										d="M260 108H720"
+										marker-end={`url(#${prefix}-arrow)`}
+									/>
+									<path
+										class="trace-wire trace-wire-inner"
+										data-trace-wire="1"
+										d="M850 147V293"
+										marker-end={`url(#${prefix}-arrow)`}
+									/>
+									<path
+										class="trace-wire trace-wire-response"
+										data-trace-wire="2"
+										d="M720 334H260"
+										marker-end={`url(#${prefix}-arrow)`}
+									/>
+									<path class="trace-packet" data-trace-packet="0" d="M260 108H720" />
+									<path
+										class="trace-packet trace-packet-inner"
+										data-trace-packet="1"
+										d="M850 147V293"
+									/>
+									<path
+										class="trace-packet trace-packet-response"
+										data-trace-packet="2"
+										d="M720 334H260"
+									/>
+								</svg>
+								<ol class="trace-route-nodes" aria-label="本地模拟请求的处理顺序">
+									{architecture.stages.map((stage, index) => {
+										const logo = logoFor(stage.technology);
+										return (
+											<li
+												data-trace-entry={index}
+												data-trace-stage={index}
+												data-trace-state="idle"
+												data-trace-visited="false"
+											>
+												<button
+													type="button"
+													class="trace-node"
+													data-flow-node={index}
+													data-flow-title={stage.title}
+													data-flow-location={stage.location}
+													data-flow-description={stage.description}
+													data-flow-code={stage.code}
+													aria-pressed={index === 0 ? "true" : "false"}
+													aria-controls={`${prefix}-trace-inspector`}
+												>
+													<span class="trace-node-top">
+														<span>0{index + 1}</span>
+														{logo && (
+															<img
+																src={logo.src}
+																alt=""
+																width="24"
+																height="24"
+																style={`--trace-tech-color:${logo.color}`}
+																loading="eager"
+															/>
+														)}
+													</span>
+													<span class="trace-node-tech">{stage.technology}</span>
+													<strong>{stage.title}</strong>
+													<small>{stage.location}</small>
+												</button>
+											</li>
+										);
+									})}
+								</ol>
+							</div>
+							<p class="trace-service-note">
+								Spring Controller 校验请求，并在同一个服务中调用 Java 业务逻辑；响应再返回 Vue。
+							</p>
+						</div>
+						<section
+							class="trace-console"
+							id={`${prefix}-trace-inspector`}
+							aria-labelledby={`${prefix}-console-title`}
+						>
+							<div class="trace-console-heading">
+								<span class="eyebrow">INSPECTOR / 当前追踪</span>
+								<span data-trace-status-code>等待请求</span>
+							</div>
+							<div class="trace-selected-stage">
+								<span data-trace-location>浏览器 · 交互层</span>
+								<h3 id={`${prefix}-console-title`} data-trace-stage-title>
+									发起记录
+								</h3>
+								<p data-trace-description>Vue 将标题整理成请求体，准备交给服务端。</p>
+							</div>
+							<div class="trace-request-meta">
+								<span>
+									<small>METHOD</small>
+									<strong>POST</strong>
+								</span>
+								<span>
+									<small>PATH</small>
+									<strong>/ideas</strong>
+								</span>
+								<span>
+									<small>CONTENT-TYPE</small>
+									<strong>application/json</strong>
+								</span>
+							</div>
+							<div class="trace-payload-columns">
+								<div>
+									<div class="trace-payload-heading">
+										<span>REQUEST BODY</span>
+										<span data-trace-request-state>READY</span>
+									</div>
+									<pre><code data-trace-request-body>{'{\n  "title": "打磨个人空间"\n}'}</code></pre>
+								</div>
+								<div>
+									<div class="trace-payload-heading">
+										<span>RESPONSE BODY</span>
+										<span data-trace-response-state>WAITING</span>
+									</div>
+									<pre><code data-trace-response-body data-trace-result="ready">// 等待本地演示</code></pre>
+								</div>
+							</div>
+							<details class="trace-code-details">
+								<summary>查看当前阶段代码示意</summary>
+								<pre><code data-trace-code>{architecture.stages[0].code}</code></pre>
+							</details>
+						</section>
+						<div class="trace-controls">
+							<button type="button" data-trace-reset>
+								重置
+							</button>
+							<p role="status" aria-live="polite" data-flow-status>
+								编辑标题后发送请求，观察它如何经过各层并带着响应返回。
+							</p>
+						</div>
+					</div>
+				</div>
+				<div class="architecture-inspectors trace-noscript">
+					{architecture.stages.map((stage, index) => (
+						<div
+							class="architecture-inspector"
+							id={`${prefix}-inspector-${index}`}
+							data-flow-panel={index}
+						>
+							<div>
+								<span class="eyebrow">
+									0{index + 1} / {stage.location}
+								</span>
+								<h3>{stage.title}</h3>
+								<p>{stage.description}</p>
+							</div>
+							<pre aria-label={`${stage.title}示意代码`}><code>{stage.code}</code></pre>
+						</div>
+					))}
+				</div>
+				<p class="architecture-disclaimer">本地模拟，不发送网络请求，不连接或保存到后端。</p>
+			</>
+		) : (
+			<>
+				<div class="architecture-topline">
+					<span>
+						{architecture.id === "fullstack"
+							? "FULL-STACK / 阶段讲解"
+							: "IN THE BROWSER / 前端流程"}
+					</span>
+					<span>
+						{architecture.id === "fullstack" ? "READ-ONLY WALKTHROUGH" : "INTERACTIVE WALKTHROUGH"}
+					</span>
+				</div>
+				<ol class="architecture-nodes">
+					{architecture.stages.map((stage, index) => (
+						<li>
+							<button
+								type="button"
+								class="architecture-node"
+								data-flow-node={index}
+								aria-pressed={index === 0 ? "true" : "false"}
+								aria-controls={`${prefix}-inspector-${index}`}
+							>
+								<span class="architecture-node-number">0{index + 1}</span>
+								<span class="architecture-technology">{stage.technology}</span>
+								<strong>{stage.title}</strong>
+								<small>{stage.location}</small>
+							</button>
+							{index < architecture.stages.length - 1 && (
+								<svg
+									class="architecture-connector"
+									data-flow-connector={index}
+									viewBox="0 0 64 24"
+									aria-hidden="true"
+								>
+									<path d="M1 12h58m-6-5 6 5-6 5" />
+									<path class="architecture-signal" d="M1 12h57" />
+								</svg>
+							)}
+						</li>
+					))}
+				</ol>
+				<div class="architecture-inspectors">
+					{architecture.stages.map((stage, index) => (
+						<div
+							class="architecture-inspector"
+							id={`${prefix}-inspector-${index}`}
+							data-flow-panel={index}
+						>
+							<div>
+								<span class="eyebrow">
+									0{index + 1} / {stage.location}
+								</span>
+								<h3>{stage.title}</h3>
+								<p>{stage.description}</p>
+							</div>
+							<pre aria-label={`${stage.title}示意代码`}><code>{stage.code}</code></pre>
+						</div>
+					))}
+				</div>
+				<div class="architecture-controls" data-flow-controls hidden>
+					<button class="button button-primary" type="button" data-flow-run>
+						运行一次演示 <span aria-hidden="true">→</span>
+					</button>
+					<button type="button" data-flow-reset>
+						重置
+					</button>
+					<p role="status" aria-live="polite" data-flow-status>
+						点击节点查看说明，或运行完整流程。
+					</p>
+				</div>
+				<p class="architecture-disclaimer">这是一段本地流程演示，不会发送请求或保存数据。</p>
+			</>
+		)}
+	</div>
+</section>
+<script>
+	import "../scripts/architecture-flow";
+</script>

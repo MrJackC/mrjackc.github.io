@@ -1,0 +1,320 @@
+---
+import "../styles/site.css";
+import "../styles/geek.css";
+import "@fontsource/roboto/400.css";
+import "@fontsource/roboto/500.css";
+import "@fontsource/roboto/700.css";
+import "katex/dist/katex.css";
+import QRCode from "qrcode";
+import Icon from "../components/Icon.astro";
+import CommandPalette from "../components/CommandPalette.astro";
+import { personal } from "../data/personal";
+import { url } from "../utils/url-utils";
+interface Props {
+	title?: string;
+	description?: string;
+	active?: string;
+	article?: boolean;
+}
+const { title, description = personal.intro, active = "home", article = false } = Astro.props;
+const pageTitle = title
+	? `${title} · ${personal.siteName}`
+	: `${personal.siteName} — ${personal.headline}`;
+const navigation = [
+	{ key: "home", label: "首页", href: "/" },
+	{ key: "blog", label: "博客", href: "/blog/" },
+	{ key: "collections", label: "精选收藏", href: "/collections/" },
+	{ key: "websites", label: "我的网站", href: "/websites/" },
+	{ key: "about", label: "关于我", href: "/about/" },
+];
+const qr = await QRCode.toDataURL(personal.websiteQrTarget, {
+	width: 240,
+	margin: 2,
+	color: { dark: "#213c32", light: "#ffffff" },
+});
+const canonical = new URL(Astro.url.pathname, Astro.site);
+---
+
+<!doctype html>
+<html lang="zh-CN">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="description" content={description} />
+		<meta name="author" content={personal.name} />
+		<meta name="theme-color" content="#090d10" />
+		<title>{pageTitle}</title>
+		<link rel="icon" type="image/svg+xml" href={url("/favicon.svg")} />
+		<link rel="canonical" href={canonical} />
+		<link
+			rel="alternate"
+			type="application/rss+xml"
+			title={personal.siteName}
+			href={url("/rss.xml")}
+		/>
+		<meta property="og:title" content={pageTitle} />
+		<meta property="og:description" content={description} />
+		<meta property="og:type" content={article ? "article" : "website"} />
+		<meta property="og:url" content={canonical} />
+		<meta property="og:image" content={new URL(url("/media/alpine-lake.jpg"), Astro.site)} />
+		<script is:inline>
+			try {
+				const saved = localStorage.getItem("jason-theme");
+				document.documentElement.dataset.theme = saved !== "light" ? "dark" : "light";
+			} catch {
+				document.documentElement.dataset.theme = "dark";
+			}
+		</script>
+		<slot name="head" />
+	</head>
+	<body>
+		<a href="#main-content" class="skip-link">
+			跳转到主要内容
+		</a>
+		<header class="site-header">
+			<div class="header-inner">
+				<a class="brand" href={url("/")} aria-label={`${personal.siteName} 首页`}>
+					{personal.avatar ? (
+						<img class="brand-avatar" src={url(personal.avatar)} alt="" width="37" height="39" />
+					) : (
+						<span class="brand-mark">{personal.initials}</span>
+					)}
+					<span>
+						{personal.siteName}
+						<span class="brand-dot">.</span>
+					</span>
+				</a>
+				<nav class="desktop-nav" aria-label="主导航">
+					{navigation.map((item) => (
+						<a
+							href={url(item.href)}
+							class:list={[{ active: active === item.key }]}
+							aria-current={active === item.key ? "page" : undefined}
+						>
+							{item.label}
+						</a>
+					))}
+				</nav>
+				<div class="header-actions">
+					<button
+						type="button"
+						class="command-trigger"
+						data-open-command
+						aria-label="搜索文章、作品与页面"
+						aria-haspopup="dialog"
+						aria-controls="command-dialog"
+					>
+						<Icon name="search" size={17} />
+						<kbd data-command-shortcut>Ctrl K</kbd>
+					</button>
+					<button
+						class="icon-button theme-toggle"
+						type="button"
+						aria-label="切换深色模式"
+						aria-pressed="false"
+					>
+						<Icon name="sun" class="sun-icon" />
+						<Icon name="moon" class="moon-icon" />
+					</button>
+					<span class="action-divider"></span>
+					<button class="contact-nav" type="button" data-open-contact>
+						打个招呼 <Icon name="diagonal" size={16} />
+					</button>
+					<button
+						class="icon-button mobile-toggle"
+						type="button"
+						aria-label="展开导航"
+						aria-expanded="false"
+						aria-controls="mobile-navigation"
+					>
+						<Icon name="menu" />
+					</button>
+				</div>
+			</div>
+			<nav id="mobile-navigation" class="mobile-nav" aria-label="移动导航" hidden>
+				{navigation.map((item) => (
+					<a href={url(item.href)} aria-current={active === item.key ? "page" : undefined}>
+						{item.label}
+						<Icon name="arrow" size={16} />
+					</a>
+				))}
+			</nav>
+		</header>
+		<main id="main-content" class="site-main">
+			<slot />
+		</main>
+		<footer class="site-footer">
+			<div class="footer-top">
+				<a class="brand" href={url("/")}>
+					<span class="brand-mark small">{personal.initials}</span>
+					<span>
+						{personal.siteName}
+						<span class="brand-dot">.</span>
+					</span>
+				</a>
+				<p>保持好奇，持续折腾。</p>
+				<div class="footer-links">
+					{personal.github && (
+						<a
+							href={personal.github}
+							target="_blank"
+							rel="noopener noreferrer"
+							aria-label="我的 GitHub"
+						>
+							<Icon name="github" size={18} />
+						</a>
+					)}
+					<a href={url("/rss.xml")} aria-label="RSS 订阅">
+						<Icon name="rss" size={18} />
+					</a>
+					<button type="button" data-open-contact aria-label="查看联系二维码">
+						<Icon name="qr" size={19} />
+					</button>
+					<a href={url("/about/")}>
+						关于这个小站 <Icon name="diagonal" size={14} />
+					</a>
+				</div>
+			</div>
+			<div class="footer-bottom">
+				<span>
+					© {new Date().getFullYear()} {personal.name} · 个人网站预览
+				</span>
+				<span>
+					Made with care ·{" "}
+					<a href="https://astro.build/" target="_blank" rel="noopener noreferrer">
+						Astro
+					</a>{" "}
+					&{" "}
+					<a href="https://github.com/saicaca/fuwari" target="_blank" rel="noopener noreferrer">
+						Fuwari
+					</a>
+				</span>
+			</div>
+		</footer>
+		<dialog id="contact-dialog" aria-labelledby="contact-title">
+			<div class="contact-dialog-body">
+				<button
+					type="button"
+					class="icon-button dialog-close"
+					data-close-contact
+					aria-label="关闭联系卡片"
+				>
+					<Icon name="close" />
+				</button>
+				<span class="eyebrow">LET'S CONNECT</span>
+				<h2 id="contact-title">
+					很高兴认识你<span class="accent">。</span>
+				</h2>
+				<p class="muted">让一次偶然的相遇，成为下一次交流的开始。</p>
+				<div class="contact-tabs" role="group" aria-label="联系方式">
+					<button type="button" data-contact-tab="website" aria-pressed="true">
+						网站二维码
+					</button>
+					<button type="button" data-contact-tab="wechat" aria-pressed="false">
+						微信
+					</button>
+				</div>
+				<div data-contact-panel="website" class="qr-panel">
+					<img
+						src={qr}
+						alt={personal.websiteQrIsDemo ? "示例网站二维码，指向 example.com" : "个人网站二维码"}
+						width="220"
+						height="220"
+					/>
+					<strong>{personal.websiteQrIsDemo ? "网站二维码 · 演示" : "扫码访问我的网站"}</strong>
+					<span class="qr-url">{personal.websiteQrTarget}</span>
+					<p>
+						{personal.websiteQrIsDemo
+							? "此二维码用于展示效果，正式上线后替换为你的域名。"
+							: "手机扫码访问，也可以长按保存图片。"}
+					</p>
+				</div>
+				<div data-contact-panel="wechat" class="qr-panel" hidden>
+					{personal.wechatQr ? (
+						<>
+							<img src={url(personal.wechatQr)} alt="微信联系二维码" width="220" height="220" />
+							<strong>扫一扫，和我聊聊</strong>
+							<p>也可以长按保存二维码。</p>
+						</>
+					) : (
+						<div class="contact-empty">
+							<Icon name="qr" size={56} />
+							<strong>微信二维码待添加</strong>
+							<p>
+								这里将展示你自己的联系二维码。
+								<br />
+								当前预览没有绑定任何微信账号。
+							</p>
+						</div>
+					)}
+				</div>
+				{personal.email && (
+					<a class="email-link" href={`mailto:${personal.email}`}>
+						<Icon name="mail" size={18} />
+						{personal.email}
+					</a>
+				)}
+			</div>
+		</dialog>
+		<CommandPalette />
+		<script>
+			import { toggleTheme, updateThemeButton } from "../scripts/theme";
+			const themeButton = document.querySelector<HTMLButtonElement>(".theme-toggle");
+			updateThemeButton();
+			themeButton?.addEventListener("click", toggleTheme);
+			const menuButton = document.querySelector<HTMLButtonElement>(".mobile-toggle");
+			const mobileNav = document.querySelector<HTMLElement>("#mobile-navigation");
+			menuButton?.addEventListener("click", () => {
+				if (!mobileNav) return;
+				const expanded = menuButton.getAttribute("aria-expanded") !== "true";
+				menuButton.setAttribute("aria-expanded", String(expanded));
+				menuButton.setAttribute("aria-label", expanded ? "收起导航" : "展开导航");
+				mobileNav.hidden = !expanded;
+			});
+			document.addEventListener("keydown", (event) => {
+				if (
+					event.key === "Escape" &&
+					mobileNav &&
+					!mobileNav.hidden &&
+					!document.querySelector("dialog[open]")
+				) {
+					mobileNav.hidden = true;
+					menuButton?.setAttribute("aria-expanded", "false");
+					menuButton?.setAttribute("aria-label", "展开导航");
+					menuButton?.focus();
+				}
+			});
+			const dialog = document.querySelector<HTMLDialogElement>("#contact-dialog");
+			document.querySelectorAll<HTMLButtonElement>("[data-open-contact]").forEach((button) =>
+				button.addEventListener("click", () => {
+					if (!document.querySelector("dialog[open]")) dialog?.showModal();
+				}),
+			);
+			document
+				.querySelector("[data-close-contact]")
+				?.addEventListener("click", () => dialog?.close());
+			dialog?.addEventListener("click", (event) => {
+				if (event.target === dialog) {
+					const box = dialog.getBoundingClientRect();
+					if (
+						event.clientX < box.left ||
+						event.clientX > box.right ||
+						event.clientY < box.top ||
+						event.clientY > box.bottom
+					)
+						dialog.close();
+				}
+			});
+			document.querySelectorAll<HTMLButtonElement>("[data-contact-tab]").forEach((button) =>
+				button.addEventListener("click", () => {
+					document
+						.querySelectorAll("[data-contact-tab]")
+						.forEach((tab) => tab.setAttribute("aria-pressed", String(tab === button)));
+					document.querySelectorAll<HTMLElement>("[data-contact-panel]").forEach((panel) => {
+						panel.hidden = panel.dataset.contactPanel !== button.dataset.contactTab;
+					});
+				}),
+			);
+		</script>
+	</body>
+</html>

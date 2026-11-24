@@ -1,0 +1,123 @@
+---
+import SiteLayout from "../../layouts/SiteLayout.astro";
+import Icon from "../../components/Icon.astro";
+import PostCard from "../../components/PostCard.astro";
+import { getSortedPosts } from "../../utils/content-utils";
+const posts = await getSortedPosts();
+const categories = [...new Set(posts.map((post) => post.data.category).filter(Boolean))];
+---
+
+<SiteLayout title="博客" active="blog">
+	<section class="page-heading">
+		<span class="eyebrow">NOTES, THOUGHTS & LITTLE DISCOVERIES</span>
+		<h1>
+			文字里的小世界<span class="accent">。</span>
+		</h1>
+		<p>
+			写一点生活，记一点灵感。
+			<br />
+			把喜欢的事物和有用的发现，放在伸手可及的地方。
+		</p>
+	</section>
+	<div class="blog-toolbar">
+		<div class="category-filters" role="group" aria-label="文章分类">
+			<button type="button" data-category-filter="all" aria-pressed="true">
+				全部文章
+			</button>
+			{categories.map((category) => (
+				<button type="button" data-category-filter={category} aria-pressed="false">
+					{category}
+				</button>
+			))}
+		</div>
+		<label class="search-field">
+			<Icon name="search" size={17} />
+			<input
+				id="blog-search"
+				type="search"
+				placeholder="搜索文章、标签或关键词…"
+				aria-label="搜索文章"
+				autocomplete="off"
+			/>
+		</label>
+	</div>
+	<section class="blog-posts" aria-label="文章列表">
+		<p id="search-status" class="sr-only" role="status" aria-live="polite"></p>
+		<div class="posts-grid">
+			{posts.map((post) => (
+				<PostCard post={post} />
+			))}
+			<div id="no-results" class="no-results" hidden>
+				<Icon name="search" size={36} />
+				<h2>还没有找到这篇文章</h2>
+				<p>试试其他关键词，或者看看全部文章。</p>
+				<button id="reset-search" type="button" class="button button-primary">
+					查看全部文章 <Icon name="arrow" size={16} />
+				</button>
+			</div>
+		</div>
+		<div class="blog-footer-note">没有更新的日子，也在认真生活。</div>
+	</section>
+</SiteLayout>
+<style>
+	.sr-only {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip: rect(0, 0, 0, 0);
+		white-space: nowrap;
+	}
+</style>
+<script>
+	const input = document.querySelector<HTMLInputElement>("#blog-search");
+	const cards = [...document.querySelectorAll<HTMLElement>("[data-post-card]")];
+	const filters = [...document.querySelectorAll<HTMLButtonElement>("[data-category-filter]")];
+	const empty = document.querySelector<HTMLElement>("#no-results");
+	const status = document.querySelector<HTMLElement>("#search-status");
+	let category = "all";
+	const apply = () => {
+		const query = input?.value.trim().toLowerCase() || "";
+		let count = 0;
+		for (const card of cards) {
+			const match =
+				(category === "all" || card.dataset.category === category) &&
+				(card.dataset.search || "").includes(query);
+			card.hidden = !match;
+			if (match) count++;
+		}
+		if (empty) empty.hidden = count > 0;
+		if (status) status.textContent = `找到 ${count} 篇文章`;
+	};
+	filters.forEach((button) =>
+		button.addEventListener("click", () => {
+			category = button.dataset.categoryFilter || "all";
+			filters.forEach((filter) => filter.setAttribute("aria-pressed", String(filter === button)));
+			apply();
+		}),
+	);
+	input?.addEventListener("input", apply);
+	document.querySelector("#reset-search")?.addEventListener("click", () => {
+		if (input) input.value = "";
+		category = "all";
+		filters.forEach((filter) =>
+			filter.setAttribute("aria-pressed", String(filter.dataset.categoryFilter === "all")),
+		);
+		apply();
+		input?.focus();
+	});
+	const params = new URLSearchParams(location.search);
+	const initialQuery = params.get("tag") || params.get("q");
+	if (initialQuery && input) input.value = initialQuery;
+	const initialCategory = params.get("category");
+	if (
+		initialCategory &&
+		filters.some((filter) => filter.dataset.categoryFilter === initialCategory)
+	) {
+		category = initialCategory;
+		filters.forEach((filter) =>
+			filter.setAttribute("aria-pressed", String(filter.dataset.categoryFilter === category)),
+		);
+	}
+	apply();
+</script>

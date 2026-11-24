@@ -1,0 +1,61 @@
+media:
+  input: public/media
+  output: /media
+
+content:
+  - name: posts
+    label: 博客文章
+    type: collection
+    path: src/content/posts
+    format: yaml-frontmatter
+    filename: '{primary}.md'
+    view:
+      fields: [title, published, category, draft]
+      primary: title
+      sort: [published]
+      default:
+        sort: published
+        order: desc
+    fields:
+      - name: title
+        label: 标题
+        type: string
+        required: true
+      - name: published
+        label: 发布日期
+        type: date
+        required: true
+        options:
+          format: yyyy-MM-dd
+      - name: description
+        label: 简介
+        type: text
+      - name: image
+        label: 封面
+        type: image
+      - name: category
+        label: 分类
+        type: string
+      - name: tags
+        label: 标签
+        type: string
+        list: true
+      - name: kind
+        label: 内容类型
+        type: select
+        default: 原创
+        options:
+          values: [原创, 整理, 转载, 示例]
+      - name: sourceAuthor
+        label: 原作者
+        type: string
+      - name: sourceUrl
+        label: 原文链接
+        type: string
+      - name: draft
+        label: 草稿（不会发布）
+        type: boolean
+        default: true
+      - name: body
+        label: 正文
+        type: rich-text

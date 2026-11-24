@@ -1,0 +1,30 @@
+---
+import Icon from "./Icon.astro";
+import "../styles/projects.css";
+---
+
+<dialog id="project-dialog" class="project-dialog" aria-labelledby="project-dialog-title">
+	<div class="project-dialog-header">
+		<span class="eyebrow">PROJECT PREVIEW</span>
+		<button type="button" class="icon-button" data-close-project aria-label="关闭作品预览">
+			<Icon name="close" />
+		</button>
+	</div>
+	<div class="project-dialog-image">
+		<img data-project-dialog-image alt="" width="1200" height="750" />
+		<p data-project-image-error hidden>
+			图片暂时无法显示，仍可在下方了解这个作品。
+		</p>
+	</div>
+	<div class="project-dialog-copy">
+		<span class="project-sample" data-project-dialog-sample>
+			示例概念
+		</span>
+		<h2 id="project-dialog-title"></h2>
+		<p data-project-dialog-purpose></p>
+		<ul class="project-stack" data-project-dialog-stack aria-label="方案技术选型"></ul>
+	</div>
+</dialog>
+<script>
+	import "../scripts/project-preview";
+</script>

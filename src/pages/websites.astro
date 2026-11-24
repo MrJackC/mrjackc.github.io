@@ -1,0 +1,38 @@
+---
+import SiteLayout from "../layouts/SiteLayout.astro";
+import WebsiteCard from "../components/WebsiteCard.astro";
+import { personal } from "../data/personal";
+const websites = personal.websites.filter((site) => site.url !== "/websites/");
+---
+
+<SiteLayout title="我的网站" active="websites">
+	<section class="page-heading">
+		<span class="eyebrow">A COLLECTION OF DIGITAL PLACES</span>
+		<h1>
+			我的互联网据点<span class="accent">。</span>
+		</h1>
+		<p>
+			喜欢的网站、常用的工具，以及正在慢慢搭建的小世界。
+			<br />
+			每一个入口，都连接着一点好奇心。
+		</p>
+	</section>
+	<div class="websites-grid">
+		{websites.map((website) => (
+			<WebsiteCard website={website} />
+		))}
+		<WebsiteCard
+			website={{
+				title: "Fuwari",
+				description: "这个小站的起点，一个清爽的开源博客主题。",
+				url: "https://github.com/saicaca/fuwari",
+				label: "主题来源 · 开源项目",
+				icon: "leaf",
+				tone: "blue",
+			}}
+		/>
+	</div>
+	<p class="content-note">
+		这里先放了博客入口与几个公开网站，作为展示示例。你的网站、作品集、个人主页，都可以替换成自己的链接与介绍。
+	</p>
+</SiteLayout>

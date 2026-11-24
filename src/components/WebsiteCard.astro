@@ -1,0 +1,27 @@
+---
+import Icon from "./Icon.astro";
+import type { Website } from "../data/personal";
+import { url } from "../utils/url-utils";
+interface Props {
+	website: Website;
+}
+const { website } = Astro.props;
+const external = /^https?:\/\//.test(website.url);
+---
+
+<a
+	class={`website-card tone-${website.tone}`}
+	href={external ? website.url : url(website.url)}
+	target={external ? "_blank" : undefined}
+	rel={external ? "noopener noreferrer" : undefined}
+>
+	<div class="website-top">
+		<span class="website-icon">
+			<Icon name={website.icon} size={24} />
+		</span>
+		<Icon name="diagonal" size={18} />
+	</div>
+	<h3>{website.title}</h3>
+	<p>{website.description}</p>
+	<span class="website-label">{website.label}</span>
+</a>
