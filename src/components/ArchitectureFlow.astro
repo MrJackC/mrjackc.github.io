@@ -35,224 +35,309 @@ const logoFor = (technology: string) => {
 			<h2 id={`${prefix}-title`}>{architecture.title}<span class="accent">。</span></h2>
 			<p>{architecture.description}</p>
 		</div>
-		<span class="architecture-label">方案演示 · 本地模拟</span>
+		<span class="architecture-label">全栈链路演示 · 本地模拟</span>
 	</div>
 	<div class="architecture-board">
 		{architecture.id === "fullstack" && interactiveRequestLab ? (
 			<>
-				<div class="architecture-topline">
-					<span>REQUEST LAB / POST /ideas</span>
-					<span>LOCAL TRACE · NO NETWORK</span>
-				</div>
-				<div class="request-lab" data-request-lab hidden>
-					<form class="request-editor" data-request-form aria-label="编辑示例请求">
-						<div class="request-editor-heading">
-							<span class="request-live-dot" aria-hidden="true"></span>
-							<span>COMPOSE REQUEST</span>
-							<span>
-								POST <code>/ideas</code>
-							</span>
+				<div class="studio-shell" data-request-lab hidden>
+					{/* Zone 1: Sleek Top Command Bar */}
+					<form class="studio-cmdbar" data-request-form aria-label="编辑并发送本地模拟请求">
+						<div class="studio-endpoint">
+							<span class="studio-method">POST</span>
+							<code>/ideas</code>
 						</div>
-						<label class="request-scenario-label" for={`${prefix}-scenario`}>
-							运行场景
-						</label>
-						<select id={`${prefix}-scenario`} data-request-scenario data-trace-scenario="success">
-							<option value="success">正常记录 · 201</option>
-							<option value="validation">空标题校验 · 400</option>
-							<option value="rejection">业务规则拒绝 · 422</option>
-						</select>
-						<label class="request-title-label" for={`${prefix}-title-input`}>
-							灵感标题 <span>Unicode · 最多 96 字</span>
-						</label>
-						<input
-							id={`${prefix}-title-input`}
-							data-request-title
-							type="text"
-							maxlength="96"
-							value="打磨个人空间"
-							autocomplete="off"
-							placeholder="写下一条灵感…"
-						/>
-						<div class="request-payload-heading">
-							<span>BODY PREVIEW</span>
-							<span>APPLICATION/JSON</span>
+
+						<label class="sr-only" for={`${prefix}-title-input`}>灵感标题（最多 96 字）</label>
+						<div class="studio-input-wrap">
+							<span class="studio-input-key" aria-hidden="true">title:</span>
+							<input
+								id={`${prefix}-title-input`}
+								data-request-title
+								type="text"
+								maxlength="96"
+								value="打磨个人空间"
+								autocomplete="off"
+								placeholder="输入一条想法，按 Enter 发射…"
+							/>
 						</div>
-						<pre class="request-payload"><code data-request-payload>{'{\n  "title": "打磨个人空间"\n}'}</code></pre>
-						<div class="request-editor-actions">
-							<button class="button button-primary" type="submit" data-request-send>
-								<span aria-hidden="true">↗</span>发送模拟请求
+
+						<div class="studio-scenarios" role="group" aria-label="选择模拟运行场景">
+							<button
+								type="button"
+								class="scenario-pill"
+								data-scenario-option="success"
+								aria-pressed="true"
+							>
+								<i class="dot dot-ok" aria-hidden="true"></i>正常 201
 							</button>
-							<button type="button" data-request-reset>
-								重置演示
+							<button
+								type="button"
+								class="scenario-pill"
+								data-scenario-option="validation"
+								aria-pressed="false"
+							>
+								<i class="dot dot-warn" aria-hidden="true"></i>空标题 400
+							</button>
+							<button
+								type="button"
+								class="scenario-pill"
+								data-scenario-option="rejection"
+								aria-pressed="false"
+							>
+								<i class="dot dot-err" aria-hidden="true"></i>规则拒绝 422
+							</button>
+						</div>
+
+						<div class="studio-actions">
+							<button class="studio-fire-btn" type="submit" data-request-send>
+								<span>发射请求</span>
+								<i aria-hidden="true">↗</i>
+							</button>
+							<button
+								type="button"
+								class="studio-reset-btn"
+								data-request-reset
+								aria-label="重置本地链路演示"
+								title="重置演示"
+							>
+								↺
 							</button>
 						</div>
 					</form>
-					<div class="trace-view">
-						<div class="trace-route-wrap">
-							<div class="trace-route-heading">
-								<span>REQUEST / RESPONSE PATH</span>
+
+					{/* Zone 2: Full-Width Animated Dual-Zone Pipeline Stage */}
+					<div class="pipeline-stage" data-trace-route>
+						<div class="pipeline-stage-meta">
+							<span class="pipeline-badge">
+								<i class="live-pulse" aria-hidden="true"></i>
 								<span data-trace-id>TRACE · READY</span>
+							</span>
+							<span class="pipeline-meta-hint" data-flow-status role="status" aria-live="polite">
+								输入想法标题或切换场景，点击「发射请求」观察前后端双向流转。
+							</span>
+						</div>
+
+						<div class="pipeline-canvas">
+							{/* Architectural Zone Frames */}
+							<div class="pipeline-zone pipeline-zone-client" aria-hidden="true">
+								<span>BROWSER · VUE 客户端</span>
 							</div>
-							<div class="trace-route" data-trace-route>
-								<span class="trace-service-boundary" aria-hidden="true">
-									<span>SPRING SERVICE / 单体服务边界</span>
-								</span>
-								<svg
-									class="trace-wires"
-									viewBox="0 0 1000 440"
-									preserveAspectRatio="none"
-									aria-hidden="true"
-								>
-									<defs>
-										<marker
-											id={`${prefix}-arrow`}
-											markerWidth="8"
-											markerHeight="8"
-											refX="6"
-											refY="4"
-											orient="auto"
+							<div class="pipeline-zone pipeline-zone-service" aria-hidden="true">
+								<span>SPRING SERVICE · 单体后端服务边界</span>
+							</div>
+
+							{/* Smooth Curved Bezier SVG Conduits (Request, Inner Call, Normal Return, 400 Short-Circuit) */}
+							<svg
+								class="pipeline-svg"
+								viewBox="0 0 1000 390"
+								preserveAspectRatio="none"
+								aria-hidden="true"
+							>
+								<defs>
+									<marker
+										id={`${prefix}-arrow-ok`}
+										markerWidth="9"
+										markerHeight="9"
+										refX="7"
+										refY="4.5"
+										orient="auto"
+									>
+										<path d="M0 0.8 8 4.5 0 8.2Z" fill="currentColor" />
+									</marker>
+								</defs>
+
+								{/* Segment 0: 01 Vue -> 02 Spring Controller */}
+								<path
+									class="pipe-wire pipe-wire-req"
+									data-trace-wire="0"
+									d="M356 96 C 460 96, 515 96, 622 96"
+									marker-end={`url(#${prefix}-arrow-ok)`}
+								/>
+								<path
+									class="pipe-comet pipe-comet-req"
+									data-trace-packet="0"
+									pathLength="100"
+									d="M356 96 C 460 96, 515 96, 622 96"
+								/>
+
+								{/* Segment 1: 02 Spring Controller -> 03 Java Service (same service) */}
+								<path
+									class="pipe-wire pipe-wire-inner"
+									data-trace-wire="1"
+									d="M800 162 L 800 226"
+									marker-end={`url(#${prefix}-arrow-ok)`}
+								/>
+								<path
+									class="pipe-comet pipe-comet-inner"
+									data-trace-packet="1"
+									pathLength="100"
+									d="M800 162 L 800 226"
+								/>
+
+								{/* Segment 2: 03 Java Service -> 04 Vue Result (201 / 422 return) */}
+								<path
+									class="pipe-wire pipe-wire-res"
+									data-trace-wire="2"
+									d="M622 296 C 515 296, 460 296, 356 296"
+									marker-end={`url(#${prefix}-arrow-ok)`}
+								/>
+								<path
+									class="pipe-comet pipe-comet-res"
+									data-trace-packet="2"
+									pathLength="100"
+									d="M622 296 C 515 296, 460 296, 356 296"
+								/>
+
+								{/* Segment 3: 02 Spring Controller -> 04 Vue Result (400 validation short-circuit!) */}
+								<path
+									class="pipe-wire pipe-wire-short"
+									data-trace-wire="3"
+									d="M622 128 C 510 156, 480 242, 356 272"
+									marker-end={`url(#${prefix}-arrow-ok)`}
+								/>
+								<path
+									class="pipe-comet pipe-comet-short"
+									data-trace-packet="3"
+									pathLength="100"
+									d="M622 128 C 510 156, 480 242, 356 272"
+								/>
+							</svg>
+
+							{/* Floating Lane Labels */}
+							<span class="pipe-lane-tag pipe-lane-req" data-lane-tag="0" aria-hidden="true">
+								POST /ideas · JSON →
+							</span>
+							<span class="pipe-lane-tag pipe-lane-inner" data-lane-tag="1" aria-hidden="true">
+								↓ ideaService.create()
+							</span>
+							<span class="pipe-lane-tag pipe-lane-res" data-lane-tag="2" aria-hidden="true">
+								← <span data-lane-res-label>HTTP RESPONSE</span>
+							</span>
+							<span class="pipe-lane-tag pipe-lane-short" data-lane-tag="3" aria-hidden="true">
+								↙ 400 校验短路返回
+							</span>
+
+							{/* Four Interactive Architecture Nodes */}
+							<ol class="pipeline-nodes" aria-label="本地模拟请求的处理顺序">
+								{architecture.stages.map((stage, index) => {
+									const logo = logoFor(stage.technology);
+									return (
+										<li
+											class={`pipeline-slot pipeline-slot-${index}`}
+											data-trace-entry={index}
+											data-trace-stage={index}
+											data-trace-state="idle"
+											data-trace-visited="false"
 										>
-											<path d="M0 0 8 4 0 8Z" fill="currentColor" />
-										</marker>
-									</defs>
-									<path
-										class="trace-wire trace-wire-request"
-										data-trace-wire="0"
-										d="M260 108H720"
-										marker-end={`url(#${prefix}-arrow)`}
-									/>
-									<path
-										class="trace-wire trace-wire-inner"
-										data-trace-wire="1"
-										d="M850 147V293"
-										marker-end={`url(#${prefix}-arrow)`}
-									/>
-									<path
-										class="trace-wire trace-wire-response"
-										data-trace-wire="2"
-										d="M720 334H260"
-										marker-end={`url(#${prefix}-arrow)`}
-									/>
-									<path class="trace-packet" data-trace-packet="0" d="M260 108H720" />
-									<path
-										class="trace-packet trace-packet-inner"
-										data-trace-packet="1"
-										d="M850 147V293"
-									/>
-									<path
-										class="trace-packet trace-packet-response"
-										data-trace-packet="2"
-										d="M720 334H260"
-									/>
-								</svg>
-								<ol class="trace-route-nodes" aria-label="本地模拟请求的处理顺序">
-									{architecture.stages.map((stage, index) => {
-										const logo = logoFor(stage.technology);
-										return (
-											<li
-												data-trace-entry={index}
-												data-trace-stage={index}
-												data-trace-state="idle"
-												data-trace-visited="false"
+											<button
+												type="button"
+												class="pipe-node"
+												data-flow-node={index}
+												data-flow-title={stage.title}
+												data-flow-location={stage.location}
+												data-flow-description={stage.description}
+												data-flow-code={stage.code}
+												aria-pressed={index === 0 ? "true" : "false"}
+												aria-controls={`${prefix}-trace-inspector`}
 											>
-												<button
-													type="button"
-													class="trace-node"
-													data-flow-node={index}
-													data-flow-title={stage.title}
-													data-flow-location={stage.location}
-													data-flow-description={stage.description}
-													data-flow-code={stage.code}
-													aria-pressed={index === 0 ? "true" : "false"}
-													aria-controls={`${prefix}-trace-inspector`}
-												>
-													<span class="trace-node-top">
-														<span>0{index + 1}</span>
+												<span class="pipe-node-head">
+													<span class="pipe-node-brand">
 														{logo && (
 															<img
 																src={logo.src}
 																alt=""
-																width="24"
-																height="24"
+																width="22"
+																height="22"
 																style={`--trace-tech-color:${logo.color}`}
 																loading="eager"
 															/>
 														)}
+														<span class="pipe-node-tech">{stage.technology}</span>
 													</span>
-													<span class="trace-node-tech">{stage.technology}</span>
-													<strong>{stage.title}</strong>
-													<small>{stage.location}</small>
-												</button>
-											</li>
-										);
-									})}
-								</ol>
-							</div>
-							<p class="trace-service-note">
-								Spring Controller 校验请求，并在同一个服务中调用 Java 业务逻辑；响应再返回 Vue。
-							</p>
+													<span class="pipe-node-badge" data-node-badge={index}>
+														0{index + 1}
+													</span>
+												</span>
+												<strong class="pipe-node-title">{stage.title}</strong>
+												<small class="pipe-node-loc">{stage.location}</small>
+												{index === 3 && (
+													<span class="pipe-live-preview" data-live-ui-preview data-preview-state="ready">
+														<i class="preview-dot" aria-hidden="true"></i>
+														<span data-live-ui-text>等待响应渲染界面卡片…</span>
+													</span>
+												)}
+											</button>
+										</li>
+									);
+								})}
+							</ol>
 						</div>
-						<section
-							class="trace-console"
-							id={`${prefix}-trace-inspector`}
-							aria-labelledby={`${prefix}-console-title`}
-						>
-							<div class="trace-console-heading">
-								<span class="eyebrow">INSPECTOR / 当前追踪</span>
-								<span data-trace-status-code>等待请求</span>
+					</div>
+
+					{/* Zone 3: Crisp Split Live Inspector Deck */}
+					<div
+						class="inspector-deck"
+						id={`${prefix}-trace-inspector`}
+						aria-labelledby={`${prefix}-console-title`}
+					>
+						<section class="inspector-panel inspector-code-panel">
+							<div class="inspector-panel-head">
+								<span class="inspector-kicker" data-trace-location>浏览器 · 交互层</span>
+								<span class="inspector-stage-tag" data-trace-stage-pill>STAGE 01 / VUE</span>
 							</div>
-							<div class="trace-selected-stage">
-								<span data-trace-location>浏览器 · 交互层</span>
-								<h3 id={`${prefix}-console-title`} data-trace-stage-title>
-									发起记录
-								</h3>
-								<p data-trace-description>Vue 将标题整理成请求体，准备交给服务端。</p>
+							<h3 id={`${prefix}-console-title`} data-trace-stage-title>发起记录</h3>
+							<p class="inspector-desc" data-trace-description>
+								Vue 收集标题并检查是否为空，方案中再将用户意图交给服务端。此处只演示数据的形状。
+							</p>
+							<div class="inspector-code-wrap">
+								<div class="inspector-subhead">
+									<span>LAYER CODE</span>
+									<span>LIVE PAYLOAD SYNC</span>
+								</div>
+								<pre><code data-trace-code>{architecture.stages[0].code}</code></pre>
 							</div>
-							<div class="trace-request-meta">
-								<span>
-									<small>METHOD</small>
-									<strong>POST</strong>
-								</span>
-								<span>
-									<small>PATH</small>
-									<strong>/ideas</strong>
-								</span>
-								<span>
-									<small>CONTENT-TYPE</small>
-									<strong>application/json</strong>
+						</section>
+
+						<section class="inspector-panel inspector-wire-panel">
+							<div class="inspector-panel-head">
+								<span class="inspector-kicker">WIRE PAYLOAD & RESPONSE</span>
+								<span class="inspector-status-pill" data-trace-status-code data-status-tone="ready">
+									等待请求
 								</span>
 							</div>
-							<div class="trace-payload-columns">
-								<div>
-									<div class="trace-payload-heading">
-										<span>REQUEST BODY</span>
+
+							<div class="trace-stepper" aria-hidden="true">
+								<span class="trace-step-chip" data-stepper="0">01 Vue</span>
+								<i class="trace-step-sep">→</i>
+								<span class="trace-step-chip" data-stepper="1">02 Spring</span>
+								<i class="trace-step-sep">→</i>
+								<span class="trace-step-chip" data-stepper="2">03 Java</span>
+								<i class="trace-step-sep">→</i>
+								<span class="trace-step-chip" data-stepper="3">04 Vue</span>
+							</div>
+
+							<div class="wire-json-grid">
+								<div class="wire-json-box">
+									<div class="inspector-subhead">
+										<span>REQUEST · JSON</span>
 										<span data-trace-request-state>READY</span>
 									</div>
 									<pre><code data-trace-request-body>{'{\n  "title": "打磨个人空间"\n}'}</code></pre>
 								</div>
-								<div>
-									<div class="trace-payload-heading">
-										<span>RESPONSE BODY</span>
+								<div class="wire-json-box wire-json-res">
+									<div class="inspector-subhead">
+										<span>RESPONSE · JSON</span>
 										<span data-trace-response-state>WAITING</span>
 									</div>
-									<pre><code data-trace-response-body data-trace-result="ready">// 等待本地演示</code></pre>
+									<pre><code data-trace-response-body data-trace-result="ready">// 点击「发射请求」观察本地模拟响应</code></pre>
 								</div>
 							</div>
-							<details class="trace-code-details">
-								<summary>查看当前阶段代码示意</summary>
-								<pre><code data-trace-code>{architecture.stages[0].code}</code></pre>
-							</details>
 						</section>
-						<div class="trace-controls">
-							<button type="button" data-trace-reset>
-								重置
-							</button>
-							<p role="status" aria-live="polite" data-flow-status>
-								编辑标题后发送请求，观察它如何经过各层并带着响应返回。
-							</p>
-						</div>
 					</div>
 				</div>
+
+				{/* No-JS SSR fallback */}
 				<div class="architecture-inspectors trace-noscript">
 					{architecture.stages.map((stage, index) => (
 						<div
@@ -271,7 +356,9 @@ const logoFor = (technology: string) => {
 						</div>
 					))}
 				</div>
-				<p class="architecture-disclaimer">本地模拟，不发送网络请求，不连接或保存到后端。</p>
+				<p class="architecture-disclaimer">
+					本地架构链路演示：Spring Controller 与 Java 业务逻辑处于同一个服务进程内；不发出真实网络请求，不持久化输入数据。
+				</p>
 			</>
 		) : (
 			<>

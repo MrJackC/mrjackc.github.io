@@ -1,4 +1,3 @@
-const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const disposers: (() => void)[] = [];
 
 function initRequestLab(
@@ -10,56 +9,70 @@ function initRequestLab(
 	const lab = host.querySelector<HTMLElement>("[data-request-lab]");
 	const fallback = host.querySelector<HTMLElement>(".trace-noscript");
 	if (!lab) return;
+
 	const nodes = [...lab.querySelectorAll<HTMLButtonElement>("[data-flow-node]")];
 	const entries = [...lab.querySelectorAll<HTMLElement>("[data-trace-entry]")];
 	const wires = [...lab.querySelectorAll<SVGPathElement>("[data-trace-wire]")];
 	const packets = [...lab.querySelectorAll<SVGPathElement>("[data-trace-packet]")];
+	const laneTags = [...lab.querySelectorAll<HTMLElement>("[data-lane-tag]")];
+	const laneResLabel = lab.querySelector<HTMLElement>("[data-lane-res-label]");
+	const steppers = [...lab.querySelectorAll<HTMLElement>("[data-stepper]")];
+	const scenarioButtons = [...lab.querySelectorAll<HTMLButtonElement>("[data-scenario-option]")];
 	const form = lab.querySelector<HTMLFormElement>("[data-request-form]");
 	const titleInput = lab.querySelector<HTMLInputElement>("[data-request-title]");
-	const scenarioInput = lab.querySelector<HTMLSelectElement>("[data-request-scenario]");
-	const requestPreview = lab.querySelector<HTMLElement>("[data-request-payload]");
 	const traceRequest = lab.querySelector<HTMLElement>("[data-trace-request-body]");
 	const traceResponse = lab.querySelector<HTMLElement>("[data-trace-response-body]");
 	const inspectorTitle = lab.querySelector<HTMLElement>("[data-trace-stage-title]");
 	const inspectorLocation = lab.querySelector<HTMLElement>("[data-trace-location]");
 	const inspectorDescription = lab.querySelector<HTMLElement>("[data-trace-description]");
 	const inspectorCode = lab.querySelector<HTMLElement>("[data-trace-code]");
+	const inspectorStagePill = lab.querySelector<HTMLElement>("[data-trace-stage-pill]");
 	const traceId = lab.querySelector<HTMLElement>("[data-trace-id]");
 	const statusCode = lab.querySelector<HTMLElement>("[data-trace-status-code]");
 	const requestState = lab.querySelector<HTMLElement>("[data-trace-request-state]");
 	const responseState = lab.querySelector<HTMLElement>("[data-trace-response-state]");
 	const status = lab.querySelector<HTMLElement>("[data-flow-status]");
 	const send = lab.querySelector<HTMLButtonElement>("[data-request-send]");
-	if (!form || !titleInput || !scenarioInput || !requestPreview || !traceRequest || !traceResponse)
-		return;
+	const livePreview = lab.querySelector<HTMLElement>("[data-live-ui-preview]");
+	const livePreviewText = lab.querySelector<HTMLElement>("[data-live-ui-text]");
 
+	if (!form || !titleInput || !traceRequest || !traceResponse) return;
+
+	const stageLabels = ["STAGE 01 / VUE", "STAGE 02 / SPRING", "STAGE 03 / JAVA", "STAGE 04 / VUE"];
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	let sequence = 0;
 	let runCount = 0;
 	let running = false;
 	let composing = false;
-	let responseText = "// 等待本地演示";
-	const setScenario = () => {
-		host.dataset.flowScenario = scenarioInput.value;
-		scenarioInput.dataset.traceScenario = scenarioInput.value;
+	let currentScenario: "success" | "validation" | "rejection" = "success";
+	let responseText = "// 点击「发射请求」观察本地模拟响应";
+
+	const setScenario = (next: "success" | "validation" | "rejection") => {
+		currentScenario = next;
+		host.dataset.flowScenario = next;
+		for (const btn of scenarioButtons) {
+			btn.setAttribute("aria-pressed", String(btn.dataset.scenarioOption === next));
+		}
 	};
-	host.dataset.flowRunning = "false";
-	host.dataset.flowStep = "0";
-	host.dataset.flowResult = "ready";
-	setScenario();
+
 	const setResult = (result: string) => {
 		host.dataset.flowResult = result;
-		if (traceResponse) traceResponse.dataset.traceResult = result;
+		traceResponse.dataset.traceResult = result;
+		if (statusCode) statusCode.dataset.statusTone = result;
+		if (livePreview) livePreview.dataset.previewState = result;
 	};
+
 	const setStatus = (message: string) => {
 		if (status) status.textContent = message;
 	};
+
 	const bodyText = () => JSON.stringify({ title: titleInput.value }, null, 2);
 	const commentBody = () =>
 		bodyText()
 			.split("\n")
 			.map((line) => `// ${line}`)
 			.join("\n");
+
 	const stageCode = (index: number) => {
 		const node = nodes[index];
 		let code = node?.dataset.flowCode || "";
@@ -67,21 +80,22 @@ function initRequestLab(
 		const currentTitle = JSON.stringify(titleInput.value);
 		code = code.split(sampleTitle).join(currentTitle);
 		if (index === 1 || index === 2) return `${code}\n\n// 本次模拟请求体：\n${commentBody()}`;
-		if (index === 3 && responseText !== "// 等待本地演示") {
+		if (index === 3 && !responseText.startsWith("//")) {
 			const response = responseText
 				.split("\n")
 				.map((line) => `// ${line}`)
 				.join("\n");
-			return `// 本地追踪响应\n${response}\n\n// Vue 根据结果更新界面`;
+			return `// 本地追踪响应\n${response}\n\n// Vue 根据响应刷新界面卡片`;
 		}
 		return code;
 	};
+
 	const updateRequest = () => {
 		const body = bodyText();
-		requestPreview.textContent = body;
 		if (!running) traceRequest.textContent = body;
 		if (inspectorCode) inspectorCode.textContent = stageCode(Number(host.dataset.flowStep || 0));
 	};
+
 	const selectStage = (index: number) => {
 		for (const [stageIndex, node] of nodes.entries())
 			node.setAttribute("aria-pressed", String(stageIndex === index));
@@ -90,14 +104,41 @@ function initRequestLab(
 		if (inspectorTitle) inspectorTitle.textContent = node.dataset.flowTitle || "";
 		if (inspectorLocation) inspectorLocation.textContent = node.dataset.flowLocation || "";
 		if (inspectorDescription) inspectorDescription.textContent = node.dataset.flowDescription || "";
+		if (inspectorStagePill) inspectorStagePill.textContent = stageLabels[index] || "";
 		if (inspectorCode) inspectorCode.textContent = stageCode(index);
 		host.dataset.flowStep = String(index);
 	};
+
+	const syncBadgesAndSteppers = () => {
+		for (const [idx, entry] of entries.entries()) {
+			const state = entry.dataset.traceState || "idle";
+			const badge = lab.querySelector<HTMLElement>(`[data-node-badge="${idx}"]`);
+			if (badge) {
+				badge.textContent =
+					state === "active"
+						? "RUN"
+						: state === "complete"
+							? "OK"
+							: state === "skipped"
+								? "SKIP"
+								: state === "error"
+									? "ERR"
+									: state === "cancelled"
+										? "STOP"
+										: `0${idx + 1}`;
+			}
+			const chip = steppers[idx];
+			if (chip) chip.dataset.stepState = state;
+		}
+	};
+
 	const clearTravel = () => {
 		for (const wire of wires) wire.classList.remove("is-active");
 		for (const packet of packets) packet.classList.remove("is-travelling");
+		for (const tag of laneTags) tag.classList.remove("is-active");
 		lab.classList.remove("trace-is-running");
 	};
+
 	const stop = () => {
 		const wasRunning = running;
 		sequence++;
@@ -114,60 +155,86 @@ function initRequestLab(
 			if (responseState) responseState.textContent = "CANCELLED";
 			if (statusCode) statusCode.textContent = "追踪已取消";
 			if (requestState) requestState.textContent = "CANCELLED";
+			if (livePreviewText) livePreviewText.textContent = "演示已暂停，可随时重新发射";
 			setResult("cancelled");
+			syncBadgesAndSteppers();
 		}
 		if (send) send.disabled = false;
 		clearTravel();
 	};
 	setRunCleanup(stop);
+
 	const clearHistory = () => {
 		for (const node of nodes) node.classList.remove("is-complete");
 		for (const entry of entries) {
 			entry.dataset.traceState = "idle";
 			entry.dataset.traceVisited = "false";
 		}
-		for (const wire of wires) wire.classList.remove("is-complete");
+		for (const wire of wires) wire.classList.remove("is-complete", "is-warn", "is-err");
+		for (const packet of packets) packet.classList.remove("is-warn", "is-err");
+		for (const tag of laneTags) tag.classList.remove("is-complete", "is-warn", "is-err");
+		if (laneResLabel) laneResLabel.textContent = "HTTP RESPONSE";
 		clearTravel();
+		syncBadgesAndSteppers();
 	};
+
 	const clearResult = () => {
-		responseText = "// 等待本地演示";
+		responseText = "// 点击「发射请求」观察本地模拟响应";
 		traceResponse.textContent = responseText;
 		setResult("ready");
 		if (responseState) responseState.textContent = "WAITING";
 		if (statusCode) statusCode.textContent = "等待请求";
 		if (requestState) requestState.textContent = "READY";
 		if (traceId) traceId.textContent = "TRACE · READY";
+		if (livePreviewText) livePreviewText.textContent = "等待响应渲染界面卡片…";
 		updateRequest();
 	};
+
 	const reset = (resetEditor = false) => {
 		stop();
 		clearHistory();
 		if (resetEditor) {
-			scenarioInput.value = "success";
+			setScenario("success");
 			titleInput.value = "打磨个人空间";
 		}
-		setScenario();
 		clearResult();
 		selectStage(0);
-		setStatus("编辑标题后发送请求，观察它如何经过各层并带着响应返回。");
+		setStatus("输入想法标题或切换场景，点击「发射请求」观察前后端双向流转。");
 	};
+
 	const composeEdit = () => {
 		if (running) stop();
 		clearHistory();
 		clearResult();
-		setStatus("请求内容已更新 · 发送后开始新的本地追踪。");
+		setStatus("请求内容已更新 · 点击「发射请求」或按 Enter 开始本地追踪。");
 	};
-	const finishResponse = (body: unknown, code: number, label: string, result: string) => {
+
+	const finishResponse = (
+		body: unknown,
+		code: number,
+		label: string,
+		result: string,
+		uiPreview: string,
+	) => {
 		responseText = JSON.stringify(body, null, 2);
 		traceResponse.textContent = responseText;
 		setResult(result);
 		if (responseState) responseState.textContent = `${code} ${label}`;
 		if (statusCode) statusCode.textContent = `${code} · ${label}`;
+		if (livePreviewText) livePreviewText.textContent = uiPreview;
 	};
+
 	const trace = (
 		indices: number[],
 		segments: number[],
-		outcome: { body: unknown; code: number; label: string; message: string; result: string },
+		outcome: {
+			body: unknown;
+			code: number;
+			label: string;
+			message: string;
+			result: "success" | "validation" | "rejection";
+			uiPreview: string;
+		},
 	) => {
 		stop();
 		clearHistory();
@@ -176,15 +243,31 @@ function initRequestLab(
 		const runId = sequence;
 		running = true;
 		host.dataset.flowRunning = "true";
-		setScenario();
 		setResult("pending");
-		responseText = "// 正在等待服务端返回";
+		responseText = "// 请求正在全栈链路中流转…";
 		traceResponse.textContent = responseText;
 		if (responseState) responseState.textContent = "IN FLIGHT";
-		if (statusCode) statusCode.textContent = "REQ · IN FLIGHT";
+		if (statusCode) statusCode.textContent = "IN FLIGHT";
 		if (requestState) requestState.textContent = "POST";
-		if (traceId) traceId.textContent = `TRACE · DEMO ${String(runCount).padStart(3, "0")}`;
+		if (traceId) traceId.textContent = `TRACE #${String(runCount).padStart(3, "0")}`;
+		if (livePreviewText) livePreviewText.textContent = "请求正在传输中…";
+		if (laneResLabel) {
+			laneResLabel.textContent =
+				outcome.result === "validation"
+					? "HTTP RESPONSE"
+					: outcome.result === "rejection"
+						? "422 业务规则拒绝"
+						: "201 Created · 返回结果";
+		}
 		if (send) send.disabled = true;
+
+		const toneClass =
+			outcome.result === "validation"
+				? "is-warn"
+				: outcome.result === "rejection"
+					? "is-err"
+					: "";
+
 		const visit = (cursor: number) => {
 			if (runId !== sequence || !host.isConnected) return;
 			const index = indices[cursor];
@@ -199,91 +282,150 @@ function initRequestLab(
 				`正在经过 ${node.dataset.flowTitle || "请求阶段"} · ${node.dataset.flowLocation || ""}`,
 			);
 			clearTravel();
-			const segment = segments[cursor];
-			if (segment !== undefined) {
-				wires[segment]?.classList.add("is-active");
-				if (!reducedMotion.matches) {
-					packets[segment]?.classList.add("is-travelling");
-					lab.classList.add("trace-is-running");
-				}
-			}
+
 			if (cursor > 0) {
 				const previousIndex = indices[cursor - 1];
 				nodes[previousIndex].classList.add("is-complete");
-				if (entries[previousIndex]) entries[previousIndex].dataset.traceState = "complete";
+				if (entries[previousIndex]) {
+					entries[previousIndex].dataset.traceState =
+						(outcome.result === "validation" && previousIndex === 1) ||
+						(outcome.result === "rejection" && previousIndex === 2)
+							? "error"
+							: "complete";
+				}
 				const completedSegment = segments[cursor - 1];
-				if (completedSegment !== undefined) wires[completedSegment]?.classList.add("is-complete");
+				if (completedSegment !== undefined) {
+					wires[completedSegment]?.classList.add("is-complete");
+					laneTags[completedSegment]?.classList.add("is-complete");
+					if (toneClass && (completedSegment === 2 || completedSegment === 3)) {
+						wires[completedSegment]?.classList.add(toneClass);
+						laneTags[completedSegment]?.classList.add(toneClass);
+					}
+				}
 			}
+
+			const segment = segments[cursor];
+			if (segment !== undefined) {
+				const wire = wires[segment];
+				const packet = packets[segment];
+				const tag = laneTags[segment];
+				wire?.classList.add("is-active");
+				tag?.classList.add("is-active");
+				if (toneClass && (segment === 2 || segment === 3)) {
+					wire?.classList.add(toneClass);
+					packet?.classList.add(toneClass);
+					tag?.classList.add(toneClass);
+				}
+				if (packet) {
+					// Restart stroke-dashoffset travel cleanly on every hop
+					packet.classList.remove("is-travelling");
+					void packet.getBoundingClientRect();
+					packet.classList.add("is-travelling");
+				}
+				lab.classList.add("trace-is-running");
+			}
+
 			if (index === 3) {
-				finishResponse(outcome.body, outcome.code, outcome.label, outcome.result);
+				finishResponse(
+					outcome.body,
+					outcome.code,
+					outcome.label,
+					outcome.result,
+					outcome.uiPreview,
+				);
 				if (requestState) requestState.textContent = "SENT";
 				selectStage(index);
 				node.classList.add("is-complete");
-				if (entry) entry.dataset.traceState = "complete";
+				if (entry) {
+					entry.dataset.traceState = outcome.result === "success" ? "complete" : "error";
+				}
 				for (const [entryIndex, traceEntry] of entries.entries()) {
 					if (!indices.includes(entryIndex)) traceEntry.dataset.traceState = "skipped";
 				}
+				syncBadgesAndSteppers();
 				running = false;
 				host.dataset.flowRunning = "false";
 				if (send) send.disabled = false;
 				setStatus(outcome.message);
 				return;
 			}
-			if (reducedMotion.matches) {
-				node.classList.add("is-complete");
-				if (cursor < indices.length - 1) visit(cursor + 1);
-				return;
-			}
-			timer = setTimeout(() => visit(cursor + 1), 820);
+
+			syncBadgesAndSteppers();
+			timer = setTimeout(() => visit(cursor + 1), 740);
 		};
 		visit(0);
 	};
+
 	const submit = () => {
 		const title = titleInput.value.trim();
 		traceRequest.textContent = JSON.stringify({ title: titleInput.value }, null, 2);
 		if (!title) {
-			trace([0, 1, 3], [0, 2], {
+			setScenario("validation");
+			// Segment 0 (Vue->Spring) then Segment 3 (Spring short-circuit curved bounce -> Vue!)
+			trace([0, 1, 3], [0, 3], {
 				body: { status: 400, error: "Bad Request", message: "title 不能为空" },
 				code: 400,
 				label: "VALIDATION",
-				message: "400 校验失败 · Java 业务逻辑未被调用。",
+				message: "400 校验拦截 · Spring 直接短路返回，Java 业务层未被调用。",
 				result: "validation",
+				uiPreview: "400 提示：标题不能为空，请补充后重试",
 			});
 			return;
 		}
-		if (scenarioInput.value === "rejection") {
+		if (currentScenario === "rejection") {
 			trace([0, 1, 2, 3], [0, 1, 2], {
 				body: { code: "IDEA_REJECTED", message: "此标题被当前示例业务规则拒绝。" },
 				code: 422,
-				label: "DOMAIN REJECTION",
-				message: "422 业务规则拒绝 · 响应已返回 Vue。",
+				label: "REJECTED",
+				message: "422 业务规则拒绝 · Java 领域校验返回错误至 Vue 界面。",
 				result: "rejection",
+				uiPreview: `422 业务拒绝：「${title}」未通过规则校验`,
 			});
 			return;
 		}
+		setScenario("success");
 		trace([0, 1, 2, 3], [0, 1, 2], {
 			body: { id: "local-preview", title, state: "待探索" },
 			code: 201,
 			label: "CREATED",
-			message: "201 Created · 本地示例响应已返回 Vue。",
+			message: "201 Created · 本地示例结果已返回并渲染至 Vue 卡片。",
 			result: "success",
+			uiPreview: `✓ 已创建：「${title}」 · 状态：待探索`,
 		});
 	};
-	const presets: Record<string, string> = {
+
+	const presets: Record<"success" | "validation" | "rejection", string> = {
 		success: "打磨个人空间",
 		validation: "",
 		rejection: "请拒绝此灵感",
 	};
-	const editScenario = () => {
-		setScenario();
-		titleInput.value = presets[scenarioInput.value] ?? presets.success;
-		composeEdit();
-	};
+
+	for (const btn of scenarioButtons) {
+		btn.addEventListener(
+			"click",
+			() => {
+				const value = btn.dataset.scenarioOption as
+					| "success"
+					| "validation"
+					| "rejection"
+					| undefined;
+				if (!value) return;
+				setScenario(value);
+				titleInput.value = presets[value];
+				composeEdit();
+			},
+			{ signal },
+		);
+	}
+
 	const onSubmit = (event: SubmitEvent) => {
 		event.preventDefault();
 		if (!composing) submit();
 	};
 	const onEdit = () => {
+		const trimmed = titleInput.value.trim();
+		if (!trimmed && currentScenario !== "validation") setScenario("validation");
+		else if (trimmed && currentScenario === "validation") setScenario("success");
 		updateRequest();
 		composeEdit();
 	};
@@ -292,10 +434,11 @@ function initRequestLab(
 		const index = Number(button.dataset.flowNode);
 		if (running) {
 			stop();
-			setStatus("追踪已暂停 · 正在查看所选阶段；再次发送可重新运行。");
-		} else setStatus(`正在查看：${button.dataset.flowTitle || "处理阶段"}`);
+			setStatus("追踪已暂停 · 正在检视所选层级；点击「发射请求」可重新运行。");
+		} else setStatus(`正在检视：${button.dataset.flowTitle || "处理阶段"}`);
 		selectStage(index);
 	};
+
 	form.addEventListener("submit", onSubmit, { signal });
 	titleInput.addEventListener("input", onEdit, { signal });
 	titleInput.addEventListener(
@@ -313,24 +456,28 @@ function initRequestLab(
 		},
 		{ signal },
 	);
-	scenarioInput.addEventListener("change", editScenario, { signal });
 	for (const node of nodes) node.addEventListener("click", onNode, { signal });
-	for (const button of lab.querySelectorAll<HTMLButtonElement>(
-		"[data-request-reset], [data-trace-reset]",
-	))
+	for (const button of lab.querySelectorAll<HTMLButtonElement>("[data-request-reset]"))
 		button.addEventListener("click", () => reset(true), { signal });
+
 	const onHidden = () => {
 		if (document.hidden && running) {
 			stop();
-			setStatus("标签页隐藏，追踪已取消。再次发送可重新运行。");
+			setStatus("标签页隐藏，追踪已暂停。返回后可重新发射。");
 		}
 	};
 	document.addEventListener("visibilitychange", onHidden, { signal });
+
+	host.dataset.flowRunning = "false";
+	host.dataset.flowStep = "0";
+	host.dataset.flowResult = "ready";
+	setScenario("success");
 	lab.hidden = false;
 	if (fallback) fallback.hidden = true;
 	updateRequest();
 	selectStage(0);
-	setStatus("编辑标题后发送请求，观察它如何经过各层并带着响应返回。");
+	syncBadgesAndSteppers();
+	setStatus("输入想法标题或切换场景，点击「发射请求」观察前后端双向流转。");
 }
 
 function initFrontendFlow(host: HTMLElement, controller: AbortController) {
@@ -400,8 +547,8 @@ function initFrontendFlow(host: HTMLElement, controller: AbortController) {
 			}
 			nodes[index].classList.add("is-complete");
 			paths[index].classList.add("is-complete");
-			if (!reducedMotion.matches) paths[index].classList.add("is-travelling");
-			timer = setTimeout(() => step(index + 1), 1100);
+			paths[index].classList.add("is-travelling");
+			timer = setTimeout(() => step(index + 1), 1000);
 		};
 		step(0);
 	};
