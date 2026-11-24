@@ -15,8 +15,15 @@ interface Props {
 	description?: string;
 	active?: string;
 	article?: boolean;
+	fullBleed?: boolean;
 }
-const { title, description = personal.intro, active = "home", article = false } = Astro.props;
+const {
+	title,
+	description = personal.intro,
+	active = "home",
+	article = false,
+	fullBleed = false,
+} = Astro.props;
 const pageTitle = title
 	? `${title} · ${personal.siteName}`
 	: `${personal.siteName} — ${personal.headline}`;
@@ -71,7 +78,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
 		<a href="#main-content" class="skip-link">
 			跳转到主要内容
 		</a>
-		<header class="site-header">
+		<header class:list={["site-header", { "site-header-overlay": fullBleed }]}>
 			<div class="header-inner">
 				<a class="brand" href={url("/")} aria-label={`${personal.siteName} 首页`}>
 					{personal.avatar ? (
@@ -140,7 +147,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
 				))}
 			</nav>
 		</header>
-		<main id="main-content" class="site-main">
+		<main id="main-content" class:list={["site-main", { "site-main-fullbleed": fullBleed }]}>
 			<slot />
 		</main>
 		<footer class="site-footer">

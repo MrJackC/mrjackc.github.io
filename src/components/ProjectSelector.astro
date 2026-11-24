@@ -3,42 +3,80 @@ import { projects } from "../data/projects";
 import { robotCommands } from "../data/robot";
 ---
 
-<div class="screen-selector" data-screen-selector hidden>
-	<div class="screen-selector-label">
-		<span>ON THE SCREEN</span>
-		<a href="#projects">探索作品 ↗</a>
-	</div>
-	<div class="screen-selector-options" role="group" aria-label="显示器内容">
-		<button type="button" data-screen-technology aria-pressed="true">
-			技术栈
-		</button>
-		{projects.map((project) => (
-			<button type="button" data-screen-project={project.id} aria-pressed="false">
-				{project.title.split(" · ")[0]}
+<div class="story-hud-toast-row">
+	<p class="sr-only" data-scene-status role="status">正在布置三维工作台…</p>
+	<p class="story-hud-feedback" data-scene-feedback role="status" aria-live="polite"></p>
+</div>
+<div class="story-hud-dock" data-story-dock>
+	<div class="story-hud-bar">
+		<div class="story-act-pills" role="group" aria-label="叙事阶段跳转">
+			<button type="button" data-story-jump="0" aria-pressed="true">
+				<span>01</span> 工作台
 			</button>
-		))}
-	</div>
-	<p data-screen-description role="status">
-		当前选择：技术栈
-	</p>
-	<div class="screen-actions">
-		<button type="button" data-open-screen>
-			查看当前技术
-		</button>
-		<span class="robot-mood" data-robot-mood-label>
-			在线 · 随时一起探索
-		</span>
-	</div>
-	<div class="robot-actions" role="group" aria-label="和机器人互动">
-		{robotCommands.map((command) => (
-			<button type="button" data-robot-action={command.id} aria-pressed="false">
-				<span aria-hidden="true">{command.symbol}</span>
-				{command.label}
+			<button type="button" data-story-jump="0.54" aria-pressed="false">
+				<span>02</span> 扫描
 			</button>
-		))}
+			<button type="button" data-story-jump="0.92" aria-pressed="false">
+				<span>03</span> 全息
+			</button>
+		</div>
+
+		<span class="hud-divider" aria-hidden="true"></span>
+
+		<div class="screen-selector" data-screen-selector hidden>
+			<div class="robot-actions" role="group" aria-label="和机器人互动">
+				{robotCommands.map((command) => (
+					<button type="button" data-robot-action={command.id} aria-pressed="false">
+						<span aria-hidden="true">{command.symbol}</span>
+						<em>{command.label}</em>
+					</button>
+				))}
+			</div>
+
+			<span class="hud-divider hud-hide-tablet" aria-hidden="true"></span>
+
+			<div class="screen-selector-options hud-hide-mobile" role="group" aria-label="显示器内容">
+				<button type="button" data-screen-technology aria-pressed="true">
+					技术栈
+				</button>
+				{projects.map((project) => (
+					<button type="button" data-screen-project={project.id} aria-pressed="false">
+						{project.title.split(" · ")[0]}
+					</button>
+				))}
+			</div>
+
+			<button
+				type="button"
+				class="hud-screen-open hud-hide-tablet"
+				data-open-screen
+				title="查看显示器当前内容"
+			>
+				查看当前技术 ↗
+			</button>
+			<span class="sr-only" data-screen-description role="status">当前选择：技术栈</span>
+			<span class="robot-mood hud-hide-tablet" data-robot-mood-label>
+				在线 · 随时一起探索
+			</span>
+		</div>
+
+		<span class="hud-divider" aria-hidden="true"></span>
+
+		<div class="workstation-controls" role="group" aria-label="三维场景控制">
+			<button
+				type="button"
+				data-scene-pause
+				aria-label="暂停 3D 动画"
+				aria-pressed="false"
+				disabled
+			>
+				<span aria-hidden="true">Ⅱ</span><em>暂停动画</em>
+			</button>
+			<button type="button" data-scene-reset aria-label="重置 3D 视角" disabled>
+				<span aria-hidden="true">↺</span><em>重置视角</em>
+			</button>
+		</div>
 	</div>
-	<p class="screen-interaction-hint">点击机器人打招呼，拖动模型探索视角。</p>
-	<p data-scene-feedback role="status" aria-live="polite"></p>
 </div>
 <script>
 	import "../scripts/project-selection";

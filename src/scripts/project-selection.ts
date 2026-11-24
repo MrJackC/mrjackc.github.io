@@ -9,6 +9,9 @@ if (host && selector) {
 	const { signal } = controller;
 	const technology = selector.querySelector<HTMLButtonElement>("[data-screen-technology]");
 	const buttons = [...selector.querySelectorAll<HTMLButtonElement>("[data-screen-project]")];
+	const calloutTechButtons = [
+		...document.querySelectorAll<HTMLButtonElement>("[data-callout-tech]"),
+	];
 	const screenButton = selector.querySelector<HTMLButtonElement>("[data-open-screen]");
 	screenButton?.addEventListener("click", () => openWorkstationScreen(host, screenButton), {
 		signal,
@@ -33,6 +36,11 @@ if (host && selector) {
 				"aria-pressed",
 				String(projectMode && button.dataset.screenProject === project?.id),
 			);
+		for (const button of calloutTechButtons)
+			button.setAttribute(
+				"aria-pressed",
+				String(!projectMode && button.dataset.calloutTech === host.dataset.selectedTech),
+			);
 		const description = selector.querySelector("[data-screen-description]");
 		if (description)
 			description.textContent =
@@ -49,7 +57,25 @@ if (host && selector) {
 	for (const button of buttons)
 		button.addEventListener(
 			"click",
-			() => selectWorkstation(host, { mode: "project", id: button.dataset.screenProject || "" }),
+			() => {
+				selectWorkstation(host, { mode: "project", id: button.dataset.screenProject || "" });
+				// If scrolled into hologram stage, smoothly return to workstation monitor view
+				const story = document.querySelector<HTMLElement>("[data-robot-story]");
+				if (story && Number(host.dataset.robotStoryProgress || 0) > 0.22) {
+					window.scrollTo({
+						top: 0,
+						behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+							? "instant"
+							: "smooth",
+					});
+				}
+			},
+			{ signal },
+		);
+	for (const button of calloutTechButtons)
+		button.addEventListener(
+			"click",
+			() => selectWorkstation(host, { mode: "technology", id: button.dataset.calloutTech || "" }),
 			{ signal },
 		);
 	for (const button of document.querySelectorAll<HTMLButtonElement>("[data-project-project]")) {
@@ -58,8 +84,8 @@ if (host && selector) {
 			"click",
 			() => {
 				selectWorkstation(host, { mode: "project", id: button.dataset.projectProject || "" });
-				host.scrollIntoView({
-					block: "center",
+				window.scrollTo({
+					top: 0,
 					behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
 				});
 				buttons

@@ -2,7 +2,6 @@
 import "../styles/workstation.css";
 import type { TechStackItem } from "../data/personal";
 import { projects } from "../data/projects";
-import ProjectSelector from "./ProjectSelector.astro";
 import { url } from "../utils/url-utils";
 interface Props {
 	name: string;
@@ -26,12 +25,8 @@ const { name, initials, count, techStack } = Astro.props;
 		data-projects={JSON.stringify(
 			projects.map((project) => ({ ...project, preview: url(project.preview) })),
 		)}
-		aria-label={`全栈开发者的三维工作台：${techStack.map((tech) => tech.name).join("、")}`}
+		aria-label={`全栈开发者的三维工作台与全息机器人舞台：${techStack.map((tech) => tech.name).join("、")}`}
 	>
-		<div class="workstation-topline">
-			<span>THE CURIOUS WORKSPACE</span>
-			<span class="workstation-edition">INTERACTIVE / 3D</span>
-		</div>
 		<div class="workstation-fallback" aria-hidden="true">
 			<svg viewBox="0 0 600 520" fill="none" xmlns="http://www.w3.org/2000/svg">
 				<defs>
@@ -149,28 +144,10 @@ const { name, initials, count, techStack } = Astro.props;
 		</div>
 		<canvas
 			class="workstation-canvas"
-			aria-label="三维工作台，拖动可以旋转视角"
+			aria-label="三维工作台与全息机器人，拖动可旋转视角，向下滚动触发全息扫描"
 			role="img"
 		></canvas>
-		<p class="workstation-hint" data-scene-status role="status">
-			正在布置我的数字工作台…
-		</p>
-		<div class="workstation-controls" role="group" aria-label="三维场景控制">
-			<button
-				type="button"
-				data-scene-pause
-				aria-label="暂停 3D 动画"
-				aria-pressed="false"
-				disabled
-			>
-				<span aria-hidden="true">Ⅱ</span> 暂停动画
-			</button>
-			<button type="button" data-scene-reset aria-label="重置 3D 视角" disabled>
-				<span aria-hidden="true">↺</span> 重置视角
-			</button>
-		</div>
 	</div>
-	<ProjectSelector />
 </div>
 <script>
 	const host = document.querySelector<HTMLElement>(".workstation-scene");
@@ -194,7 +171,7 @@ const { name, initials, count, techStack } = Astro.props;
 					});
 				} catch {
 					host.dataset.sceneState = "fallback";
-					const status = host.querySelector<HTMLElement>("[data-scene-status]");
+					const status = document.querySelector<HTMLElement>("[data-scene-status]");
 					if (status) status.textContent = "当前设备显示静态工作台预览";
 				}
 			},

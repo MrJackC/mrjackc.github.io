@@ -3,6 +3,7 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import type { TechStackItem } from "../data/personal";
 import type { Project } from "../data/projects";
+import { createHologramStage } from "./hologram-stage";
 import { createRobotRig } from "./robot-rig";
 import { selectWorkstation, WORKSTATION_SELECTION_EVENT } from "./tech-selection";
 import {
@@ -19,51 +20,51 @@ interface WorkstationOptions {
 	projects: Project[];
 }
 
-/** Geometry and textures are local; optional same-origin logos enhance the text fallback. */
+/** Geometry, textures and shaders are local; optional same-origin logos enhance the text fallback. */
 export function createWorkstation(host: HTMLElement, options: WorkstationOptions): () => void {
 	const canvas = host.querySelector<HTMLCanvasElement>(".workstation-canvas");
-	const pauseButton = host.querySelector<HTMLButtonElement>("[data-scene-pause]");
-	const resetButton = host.querySelector<HTMLButtonElement>("[data-scene-reset]");
-	const status = host.querySelector<HTMLElement>("[data-scene-status]");
+	const storyRoot = host.closest<HTMLElement>("[data-robot-story]");
+	const pauseButton = (storyRoot || document).querySelector<HTMLButtonElement>("[data-scene-pause]");
+	const resetButton = (storyRoot || document).querySelector<HTMLButtonElement>("[data-scene-reset]");
+	const status = (storyRoot || host).querySelector<HTMLElement>("[data-scene-status]");
 	if (!canvas || !pauseButton || !resetButton) return () => {};
+
 	const context = canvas.getContext("webgl2", {
 		alpha: true,
 		antialias: true,
 		powerPreference: "low-power",
 	});
 	if (!context) throw new Error("WebGL unavailable");
+
 	const renderer = new THREE.WebGLRenderer({ canvas, context, alpha: true, antialias: true });
 	renderer.setClearColor(0x000000, 0);
 	renderer.outputColorSpace = THREE.SRGBColorSpace;
 	renderer.toneMapping = THREE.ACESFilmicToneMapping;
-	renderer.toneMappingExposure = 1.3;
+	renderer.toneMappingExposure = 1.28;
 	renderer.shadowMap.enabled = true;
 	renderer.shadowMap.type = THREE.PCFShadowMap;
+	renderer.localClippingEnabled = true;
 
 	const scene = new THREE.Scene();
-	const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 80);
-	const cameraHome = new THREE.Vector3(7.6, 5.7, 10.8);
-	const cameraTarget = new THREE.Vector3(0, 0.85, 0);
-	camera.position.copy(cameraHome);
+	const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 90);
 	const controls = new OrbitControls(camera, canvas);
-	controls.target.copy(cameraTarget);
 	controls.enableZoom = false;
 	controls.enablePan = false;
 	controls.enableDamping = false;
 	controls.rotateSpeed = 0.65;
-	controls.minPolarAngle = Math.PI * 0.2;
-	controls.maxPolarAngle = Math.PI * 0.49;
-	controls.minAzimuthAngle = -Math.PI * 0.38;
-	controls.maxAzimuthAngle = Math.PI * 0.48;
+	controls.minPolarAngle = Math.PI * 0.18;
+	controls.maxPolarAngle = Math.PI * 0.54;
+	controls.minAzimuthAngle = -Math.PI * 0.55;
+	controls.maxAzimuthAngle = Math.PI * 0.55;
 	controls.touches.ONE = THREE.TOUCH.ROTATE;
 	controls.touches.TWO = THREE.TOUCH.PAN;
 	canvas.style.touchAction = "pan-y";
-	controls.update();
 
 	const textures = new Set<THREE.Texture>();
 	const geometries = new Set<THREE.BufferGeometry>();
 	const materials = new Set<THREE.Material>();
 	const pendingImages: HTMLImageElement[] = [];
+
 	const ownTexture = <T extends THREE.Texture>(texture: T): T => {
 		textures.add(texture);
 		return texture;
@@ -94,6 +95,7 @@ export function createWorkstation(host: HTMLElement, options: WorkstationOptions
 		roughness: 0.35,
 	});
 	materials.add(violetGlow);
+
 	const mesh = (
 		geometry: THREE.BufferGeometry,
 		surface: THREE.Material,
@@ -165,6 +167,7 @@ export function createWorkstation(host: HTMLElement, options: WorkstationOptions
 		texture.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 4);
 		return { ctx, texture };
 	};
+
 	try {
 		let selectedTech =
 			options.techStack.find((tech) => tech.id === host.dataset.selectedTech) ||
@@ -175,13 +178,15 @@ export function createWorkstation(host: HTMLElement, options: WorkstationOptions
 			string,
 			{ image: HTMLImageElement; state: "loading" | "ready" | "error" }
 		>();
-		const assembly = new THREE.Group();
+
 		type PickAction = { kind: "screen" } | { kind: "robot" } | { kind: "technology"; id: string };
 		const pickTargets = new Map<THREE.Object3D, PickAction>();
+
+		// === Act 1: Floating Geek Workstation Group ===
+		const assembly = new THREE.Group();
 		assembly.rotation.y = -0.13;
 		scene.add(assembly);
 
-		// A machined floating island: separate soft edge, dark underbody and illuminated seam.
 		box(5.3, 0.28, 3.5, 0.22, graphite, assembly, [0, -0.19, 0]);
 		box(5.17, 0.055, 3.38, 0.2, mint, assembly, [0, -0.025, 0]);
 		box(5.05, 0.1, 3.28, 0.18, darkRubber, assembly, [0, 0.04, 0]);
@@ -192,13 +197,12 @@ export function createWorkstation(host: HTMLElement, options: WorkstationOptions
 				cylinder(0.2, 0.13, graphite, assembly, [x, -0.39, z]);
 				cylinder(0.14, 0.025, glow, assembly, [x, -0.465, z]);
 			}
-		// Small vent cuts and fasteners give the platform a crafted physical scale.
 		for (let i = 0; i < 7; i++)
 			box(0.035, 0.055, 0.025, 0.01, keyDark, assembly, [0.7 + i * 0.11, -0.2, 1.755]);
 		for (const x of [-2.32, 2.32])
 			for (const z of [-1.38, 1.38]) cylinder(0.045, 0.012, keyDark, assembly, [x, 0.1, z]);
 
-		// Sculpted monitor with rear shell, deep bezel, glossy curved outline and readable screen.
+		// Sculpted monitor
 		const monitor = new THREE.Group();
 		monitor.position.set(-0.65, 0, -0.55);
 		assembly.add(monitor);
@@ -219,6 +223,7 @@ export function createWorkstation(host: HTMLElement, options: WorkstationOptions
 		screenMesh.position.set(0, 0.09, 0.322);
 		screenMesh.castShadow = false;
 		pickTargets.set(screenMesh, { kind: "screen" });
+
 		const drawScreen = (time: number) => {
 			const ctx = screen.ctx;
 			ctx.fillStyle = "#0b191d";
@@ -316,6 +321,7 @@ export function createWorkstation(host: HTMLElement, options: WorkstationOptions
 			screen.texture.needsUpdate = true;
 		};
 		drawScreen(0);
+
 		const powerLight = sphere(0.035, glow, display, [1.21, -0.89, 0.263]);
 		powerLight.scale.y = 0.65;
 		for (let i = 0; i < 4; i++)
@@ -325,7 +331,7 @@ export function createWorkstation(host: HTMLElement, options: WorkstationOptions
 		for (let i = 0; i < 8; i++)
 			box(0.045, 0.42, 0.015, 0.012, keyDark, display, [-0.7 + i * 0.2, 0, -0.252]);
 
-		// Individually modeled keycaps, offset rows, a long spacebar and lilac escape key.
+		// Keyboard & mouse
 		const keyboard = new THREE.Group();
 		keyboard.position.set(-0.6, 0.17, 1);
 		keyboard.rotation.y = 0.035;
@@ -347,21 +353,14 @@ export function createWorkstation(host: HTMLElement, options: WorkstationOptions
 		mouse.rotation.y = -0.15;
 		box(0.03, 0.02, 0.13, 0.01, darkRubber, assembly, [1.16, 0.33, 0.98]);
 
-		const robotRig = createRobotRig(
-			host,
-			{ geometries, materials, textures },
-			{ shell, lavender, graphite, darkRubber, mint, glow },
-		);
-		const robot = robotRig.object;
-		pickTargets.set(robot, { kind: "robot" });
-		assembly.add(robot);
-		// A levitation pad anchors the robot to the same little workstation.
-		cylinder(0.56, 0.07, graphite, assembly, [1.67, 0.14, -0.13]);
-		const levitation = mesh(new THREE.TorusGeometry(0.43, 0.022, 8, 56), glow, assembly);
+		// Desk levitation pad (robot perches here in Act 1)
+		const deskPadPos = new THREE.Vector3(1.74, 0.26, -0.12);
+		cylinder(0.58, 0.07, graphite, assembly, [1.74, 0.14, -0.12]);
+		const levitation = mesh(new THREE.TorusGeometry(0.45, 0.022, 8, 56), glow, assembly);
 		levitation.rotation.x = Math.PI / 2;
-		levitation.position.set(1.67, 0.2, -0.13);
+		levitation.position.set(1.74, 0.2, -0.12);
 
-		// Orbit arcs curve around the composition, never in front of the monitor's face.
+		// Orbit arcs & floating accents
 		const orbit = new THREE.Group();
 		orbit.position.set(0.2, 1.25, -1.12);
 		orbit.rotation.set(0.35, -0.15, -0.33);
@@ -380,6 +379,7 @@ export function createWorkstation(host: HTMLElement, options: WorkstationOptions
 		const floatingDiamond = mesh(new THREE.OctahedronGeometry(0.2), violetGlow, assembly);
 		floatingDiamond.position.set(2.6, 2.05, 0.35);
 
+		// Floating technology badges around workstation
 		const badges: THREE.Group[] = [];
 		const badgeSurfaces: THREE.MeshStandardMaterial[] = [];
 		const badgeTextures: {
@@ -445,7 +445,7 @@ export function createWorkstation(host: HTMLElement, options: WorkstationOptions
 			badges.push(badge);
 		}
 
-		// Local soft-shadow texture under the island adds contact without a visible floor.
+		// Soft contact shadow under the Act 1 workstation
 		const shadowCanvas = textureCanvas(128, 128);
 		const gradient = shadowCanvas.ctx.createRadialGradient(64, 64, 5, 64, 64, 60);
 		gradient.addColorStop(0, "rgba(0,0,0,.5)");
@@ -460,7 +460,7 @@ export function createWorkstation(host: HTMLElement, options: WorkstationOptions
 			opacity: 0.8,
 		});
 		materials.add(shadowMaterial);
-		const shadow = mesh(new THREE.PlaneGeometry(8.6, 6.5), shadowMaterial, scene);
+		const shadow = mesh(new THREE.PlaneGeometry(8.6, 6.5), shadowMaterial, assembly);
 		shadow.rotation.x = -Math.PI / 2;
 		shadow.position.y = -0.75;
 		shadow.castShadow = false;
@@ -471,9 +471,26 @@ export function createWorkstation(host: HTMLElement, options: WorkstationOptions
 		shadowReceiver.position.y = -0.72;
 		shadowReceiver.castShadow = false;
 
-		const hemisphere = new THREE.HemisphereLight(0xcfffee, 0x35435e, 2.7);
+		// === Hero Robot & Act 2/3 Circular Hologram Pedestal Stage ===
+		const robotRig = createRobotRig(
+			host,
+			{ geometries, materials, textures },
+			{ shell, lavender, graphite, darkRubber, mint, glow },
+		);
+		const robot = robotRig.object;
+		pickTargets.set(robot, { kind: "robot" });
+		scene.add(robot);
+
+		const hologramStage = createHologramStage(
+			{ geometries, materials, textures },
+			host.clientWidth < 600,
+		);
+		scene.add(hologramStage.group);
+
+		// === Studio + Hologram Lighting ===
+		const hemisphere = new THREE.HemisphereLight(0xd4ffee, 0x2d3f59, 2.7);
 		scene.add(hemisphere);
-		const keyLight = new THREE.DirectionalLight(0xeaffdf, 4.4);
+		const keyLight = new THREE.DirectionalLight(0xecffe4, 4.4);
 		keyLight.position.set(-3, 7, 6);
 		keyLight.castShadow = true;
 		const shadowSize = host.clientWidth < 500 ? 512 : 1024;
@@ -488,11 +505,11 @@ export function createWorkstation(host: HTMLElement, options: WorkstationOptions
 		keyLight.shadow.bias = -0.0001;
 		keyLight.shadow.radius = 4;
 		scene.add(keyLight);
-		const rimLight = new THREE.DirectionalLight(0xb7a4ff, 4.5);
-		rimLight.position.set(5, 3, -4);
+		const rimLight = new THREE.DirectionalLight(0xb7a4ff, 4.4);
+		rimLight.position.set(5, 3.5, -4);
 		scene.add(rimLight);
-		const fillLight = new THREE.DirectionalLight(0x80ffd4, 1.4);
-		fillLight.position.set(-4, 1, -2);
+		const fillLight = new THREE.DirectionalLight(0x78ffd2, 1.7);
+		fillLight.position.set(-4, 1.2, 2.5);
 		scene.add(fillLight);
 
 		const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -502,12 +519,207 @@ export function createWorkstation(host: HTMLElement, options: WorkstationOptions
 		let lost = false;
 		let visible = true;
 		let pageSuspended = false;
-		let playing = !reducedMotion.matches;
+		let playing = true;
 		let frame = 0;
 		let previous = 0;
 		let elapsed = 0;
 		let lastScreen = -1;
 		let frameCount = 0;
+
+		// Scroll narrative + parallax + user drag camera state
+		let storyProgress = THREE.MathUtils.clamp(Number(host.dataset.robotStoryProgress) || 0, 0, 1);
+		let parallaxX = 0;
+		let parallaxY = 0;
+		let targetParallaxX = 0;
+		let targetParallaxY = 0;
+		let isDragging = false;
+		let userAzimuth = 0;
+		let userPolar = 0;
+		let lastTransfer = 0;
+
+		const deskRobotWorld = new THREE.Vector3();
+		const pedestalRobotPos = new THREE.Vector3(0, 0.28, 0);
+		const act1Target = new THREE.Vector3();
+		const act2Target = new THREE.Vector3();
+		const currentTarget = new THREE.Vector3();
+		const act1Cam = new THREE.Vector3();
+		const act2Cam = new THREE.Vector3();
+		const baseCamPos = new THREE.Vector3();
+		const baseOffset = new THREE.Vector3();
+		const baseSpherical = new THREE.Spherical();
+		const dragOffset = new THREE.Vector3();
+		const dragSpherical = new THREE.Spherical();
+		const projVec = new THREE.Vector3();
+
+		const computeChoreography = (p: number) => {
+			const peelMix = THREE.MathUtils.smoothstep(p, 0.04, 0.28);
+			const transfer = THREE.MathUtils.smoothstep(p, 0.09, 0.34);
+			const scan = THREE.MathUtils.smoothstep(p, 0.3, 0.86);
+			return { peelMix, transfer, scan };
+		};
+
+		const syncCameraFromChoreography = (transfer: number, scan: number, applyControls = true) => {
+			const aspect = camera.aspect || 1.6;
+			if (aspect >= 1.15) {
+				act1Cam.set(5.9, 4.5, 10.6);
+				act1Target.set(-1.65, 1.32, 0.0);
+				const arcX = Math.sin((scan - 0.45) * 1.1) * 0.95;
+				const zDist = 7.25 - Math.sin(scan * Math.PI) * 0.42;
+				act2Cam.set(arcX, 2.08 - scan * 0.14, zDist);
+				act2Target.set(0.0, 1.16, 0.0);
+			} else if (aspect >= 0.85) {
+				act1Cam.set(5.6, 4.7, 11.4);
+				act1Target.set(-0.95, 1.28, 0.0);
+				const arcX = Math.sin((scan - 0.45) * 0.85) * 0.68;
+				act2Cam.set(arcX, 2.06 - scan * 0.12, 7.55);
+				act2Target.set(0.0, 1.18, 0.0);
+			} else {
+				act1Cam.set(4.8, 4.8, 13.4);
+				act1Target.set(0.0, 2.55, 0.0);
+				const arcX = Math.sin((scan - 0.45) * 0.6) * 0.38;
+				act2Cam.set(arcX, 1.92 - scan * 0.1, 8.2);
+				act2Target.set(0.0, 0.65, 0.0);
+			}
+
+			currentTarget.lerpVectors(act1Target, act2Target, transfer);
+			baseCamPos.lerpVectors(act1Cam, act2Cam, transfer);
+
+			if (!applyControls || isDragging) return;
+
+			baseOffset.copy(baseCamPos).sub(currentTarget);
+			baseSpherical.setFromVector3(baseOffset);
+
+			const parallaxWeight = reducedMotion.matches ? 0.45 : 1;
+			baseSpherical.theta += userAzimuth + parallaxX * 0.16 * parallaxWeight;
+			baseSpherical.phi = THREE.MathUtils.clamp(
+				baseSpherical.phi + userPolar - parallaxY * 0.07 * parallaxWeight,
+				controls.minPolarAngle,
+				controls.maxPolarAngle,
+			);
+
+			controls.target.copy(currentTarget);
+			camera.position.copy(currentTarget).add(baseOffset.setFromSpherical(baseSpherical));
+			camera.lookAt(currentTarget);
+			controls.update();
+		};
+
+		const projectCalloutAnchors = (peelMix: number, transfer: number, scan: number) => {
+			if (!storyRoot) return;
+			storyRoot.style.setProperty("--peel-mix", peelMix.toFixed(4));
+			storyRoot.style.setProperty("--stage-mix", transfer.toFixed(4));
+			storyRoot.style.setProperty("--scan-progress", scan.toFixed(4));
+
+			const anchors = robotRig.getAnchorWorldPositions();
+			const writeAnchor = (name: string, worldPos: THREE.Vector3) => {
+				projVec.copy(worldPos).project(camera);
+				const xPct = THREE.MathUtils.clamp((projVec.x * 0.5 + 0.5) * 100, 14, 86);
+				const yPct = THREE.MathUtils.clamp((-projVec.y * 0.5 + 0.5) * 100, 16, 82);
+				storyRoot.style.setProperty(`--anchor-${name}-x`, `${xPct.toFixed(2)}%`);
+				storyRoot.style.setProperty(`--anchor-${name}-y`, `${yPct.toFixed(2)}%`);
+			};
+			camera.updateMatrixWorld();
+			writeAnchor("head", anchors.head);
+			writeAnchor("torso", anchors.torso);
+			writeAnchor("arm", anchors.arm);
+		};
+
+		const evaluateScene = (delta: number, time: number, isPlaying: boolean) => {
+			const calm = reducedMotion.matches;
+			const targetProgress = THREE.MathUtils.clamp(
+				Number(host.dataset.robotStoryProgress) || 0,
+				0,
+				1,
+			);
+
+			if (isPlaying && delta > 0) {
+				storyProgress = THREE.MathUtils.lerp(
+					storyProgress,
+					targetProgress,
+					1 - Math.exp(-delta * (calm ? 12 : 6.8)),
+				);
+			}
+
+			const { peelMix, transfer, scan } = computeChoreography(storyProgress);
+
+			// Smoothly clear manual orbit offset while traversing between Act 1 and Act 2
+			if (Math.abs(transfer - lastTransfer) > 0.0005 && !isDragging) {
+				const settle = Math.min(1, delta * 4.5);
+				userAzimuth = THREE.MathUtils.lerp(userAzimuth, 0, settle);
+				userPolar = THREE.MathUtils.lerp(userPolar, 0, settle);
+			}
+			lastTransfer = transfer;
+
+			// Damped pointer parallax
+			const pDamp = delta > 0 ? 1 - Math.exp(-delta * 5.5) : 1;
+			parallaxX = THREE.MathUtils.lerp(
+				parallaxX,
+				isPlaying && !isDragging ? targetParallaxX : 0,
+				pDamp,
+			);
+			parallaxY = THREE.MathUtils.lerp(
+				parallaxY,
+				isPlaying && !isDragging ? targetParallaxY : 0,
+				pDamp,
+			);
+
+			// Act 1 Workstation idle + peel-away motion
+			const idleY = Math.sin(time * 1.2) * (calm ? 0.04 : 0.09);
+			const idleRotY = -0.13 + Math.sin(time * 0.43) * (calm ? 0.04 : 0.1);
+			assembly.visible = peelMix < 0.99;
+			assembly.position.set(
+				-peelMix * 0.6,
+				idleY + peelMix * 2.9,
+				-peelMix * 4.6,
+			);
+			assembly.rotation.y = idleRotY - peelMix * 0.35;
+			assembly.scale.setScalar(1 - peelMix * 0.42);
+			shadowMaterial.opacity =
+				(document.documentElement.dataset.theme === "light" ? 0.55 : 0.8) * (1 - peelMix);
+
+			// Robot glides from workstation pad -> center pedestal with a graceful arc
+			assembly.updateWorldMatrix(true, false);
+			deskRobotWorld.copy(deskPadPos).applyMatrix4(assembly.matrixWorld);
+			const hopArc = Math.sin(transfer * Math.PI) * 0.52;
+			robot.position.lerpVectors(deskRobotWorld, pedestalRobotPos, transfer);
+			robot.position.y += hopArc;
+			robot.scale.setScalar(THREE.MathUtils.lerp(0.62, 1.02, transfer));
+			robot.rotation.y = THREE.MathUtils.lerp(idleRotY - 0.14, 0, transfer);
+
+			// Update hologram pedestal stage + dual-pass scan shader on robot
+			hologramStage.update(transfer, scan, time, isPlaying);
+			robotRig.update(delta, time, isPlaying, calm, scan, transfer);
+
+			// Ambient lighting warms/brightens subtly during hologram scan
+			fillLight.intensity = 1.6 + scan * 1.3;
+			rimLight.intensity = 4.2 + transfer * 1.1;
+
+			// Act 1 accessories idle animation
+			if (assembly.visible) {
+				glow.emissiveIntensity = 1.6 + Math.sin(acknowledgement * Math.PI) * 0.65;
+				orbitNode.position.set(Math.cos(time * 0.63) * 2.58, Math.sin(time * 0.63) * 2.58, 0);
+				smallNode.position.set(
+					Math.cos(time * 0.63 + Math.PI) * 2.58,
+					Math.sin(time * 0.63 + Math.PI) * 2.58,
+					0,
+				);
+				floatingCube.rotation.y = time * 0.6;
+				floatingCube.rotation.z = time * 0.3;
+				floatingCube.position.y = 2.3 + Math.sin(time * 1.65 + 0.5) * 0.15;
+				floatingDiamond.rotation.y = time * 0.65;
+				floatingDiamond.position.y = 2.05 + Math.sin(time * 1.5) * 0.2;
+				for (let index = 0; index < badges.length; index++) {
+					const badge = badges[index];
+					badge.position.y =
+						badgePositions[index % badgePositions.length][1] +
+						Math.sin(time * 1.25 + index * 1.4) * 0.1;
+					badge.rotation.z = Math.sin(time * 0.55 + index) * 0.06;
+				}
+			}
+
+			syncCameraFromChoreography(transfer, scan, true);
+			projectCalloutAnchors(peelMix, transfer, scan);
+		};
+
 		const canRender = () => !disposed && !lost && !document.hidden && !pageSuspended && visible;
 		const render = () => {
 			if (canRender()) {
@@ -515,6 +727,7 @@ export function createWorkstation(host: HTMLElement, options: WorkstationOptions
 				host.dataset.sceneFrame = String(++frameCount);
 			}
 		};
+
 		const applySelection = (respond = false) => {
 			selectedTech =
 				options.techStack.find((tech) => tech.id === host.dataset.selectedTech) ||
@@ -560,14 +773,19 @@ export function createWorkstation(host: HTMLElement, options: WorkstationOptions
 				badges[index].scale.setScalar(active ? 1.12 : 1);
 				drawBadge(index);
 			}
-			glow.color.set(selectedProject?.color || selectedTech?.color || "#84f7c5");
-			glow.emissive.set(selectedProject?.color || selectedTech?.color || "#4deca9");
+			const accent = selectedProject?.color || selectedTech?.color || "#8bf6c9";
+			glow.color.set(accent);
+			glow.emissive.set(accent);
+			const light = document.documentElement.dataset.theme === "light";
+			hologramStage.setTheme(light, accent);
+			robotRig.setTheme(light, "#8bf6c9");
+
 			const techIndex = options.techStack.findIndex((tech) => tech.id === selectedTech?.id);
 			robotRig.setTechnology(
 				selectedProject ? undefined : selectedTech,
 				badgeTextures[techIndex]?.image,
 			);
-			robotRig.update(0, elapsed, playing, reducedMotion.matches);
+			evaluateScene(0, elapsed, playing);
 			drawScreen(elapsed);
 			host.dataset.renderedTech = selectedTech?.id || "";
 			host.dataset.renderedMode = selectedProject ? "project" : "technology";
@@ -577,16 +795,63 @@ export function createWorkstation(host: HTMLElement, options: WorkstationOptions
 				: "";
 			render();
 		};
+
 		host.addEventListener(WORKSTATION_SELECTION_EVENT, () => applySelection(true), { signal });
 		host.addEventListener(
 			ROBOT_COMMAND_EVENT,
 			() => {
 				robotRig.syncCommand(playing);
-				robotRig.update(0, elapsed, playing, reducedMotion.matches);
+				evaluateScene(0, elapsed, playing);
 				render();
 			},
 			{ signal },
 		);
+
+		// Drag tracking so manual OrbitControls drag coexists cleanly with scroll choreography
+		controls.addEventListener("start", () => {
+			isDragging = true;
+			robotRig.clearAttention();
+		});
+		controls.addEventListener("end", () => {
+			const { transfer, scan } = computeChoreography(storyProgress);
+			syncCameraFromChoreography(transfer, scan, false);
+			baseOffset.copy(baseCamPos).sub(currentTarget);
+			baseSpherical.setFromVector3(baseOffset);
+			dragOffset.copy(camera.position).sub(currentTarget);
+			dragSpherical.setFromVector3(dragOffset);
+			userAzimuth = THREE.MathUtils.clamp(dragSpherical.theta - baseSpherical.theta, -1.1, 1.1);
+			userPolar = THREE.MathUtils.clamp(dragSpherical.phi - baseSpherical.phi, -0.45, 0.45);
+			isDragging = false;
+		});
+		controls.addEventListener("change", () => {
+			if (isDragging) {
+				const { peelMix, transfer, scan } = computeChoreography(storyProgress);
+				projectCalloutAnchors(peelMix, transfer, scan);
+				render();
+			}
+		});
+
+		// Global pointer parallax (subtle camera orbit + robot eye attention across viewport)
+		window.addEventListener(
+			"pointermove",
+			(event) => {
+				if (
+					event.pointerType !== "mouse" ||
+					!playing ||
+					!visible ||
+					!matchMedia("(hover: hover) and (pointer: fine)").matches
+				)
+					return;
+				const nx = (event.clientX / Math.max(1, window.innerWidth) - 0.5) * 2;
+				const ny = -(event.clientY / Math.max(1, window.innerHeight) - 0.5) * 2;
+				targetParallaxX = THREE.MathUtils.clamp(nx, -1, 1);
+				targetParallaxY = THREE.MathUtils.clamp(ny, -1, 1);
+				if (!isDragging) robotRig.attention(targetParallaxX, targetParallaxY);
+			},
+			{ passive: true, signal },
+		);
+
+		// Raycasting over workstation + hero robot
 		const raycaster = new THREE.Raycaster();
 		const pointer = new THREE.Vector2();
 		const pick = (x: number, y: number): PickAction | undefined => {
@@ -596,11 +861,11 @@ export function createWorkstation(host: HTMLElement, options: WorkstationOptions
 				((x - bounds.left) / bounds.width) * 2 - 1,
 				-((y - bounds.top) / bounds.height) * 2 + 1,
 			);
-			assembly.updateWorldMatrix(true, true);
+			scene.updateMatrixWorld(true);
 			camera.updateMatrixWorld();
 			raycaster.setFromCamera(pointer, camera);
-			// Test all visible geometry first so opaque, non-interactive objects block picks.
-			const nearest = raycaster.intersectObjects(assembly.children, true).find((hit) => {
+			const roots: THREE.Object3D[] = assembly.visible ? [assembly, robot] : [robot];
+			const nearest = raycaster.intersectObjects(roots, true).find((hit) => {
 				let object: THREE.Object3D | null = hit.object;
 				while (object) {
 					if (!object.visible || object.userData.ignorePicking) return false;
@@ -615,6 +880,7 @@ export function createWorkstation(host: HTMLElement, options: WorkstationOptions
 				object = object.parent;
 			}
 		};
+
 		let press: { id: number; x: number; y: number; time: number; moved: boolean } | undefined;
 		canvas.addEventListener(
 			"pointerdown",
@@ -643,17 +909,6 @@ export function createWorkstation(host: HTMLElement, options: WorkstationOptions
 				}
 				if (event.pointerType === "mouse") {
 					canvas.style.cursor = pick(event.clientX, event.clientY) ? "pointer" : "grab";
-					if (
-						playing &&
-						!reducedMotion.matches &&
-						matchMedia("(hover: hover) and (pointer: fine)").matches
-					) {
-						const bounds = canvas.getBoundingClientRect();
-						robotRig.attention(
-							((event.clientX - bounds.left) / bounds.width - 0.5) * 2,
-							-((event.clientY - bounds.top) / bounds.height - 0.5) * 2,
-						);
-					}
 				}
 			},
 			{ signal },
@@ -703,10 +958,19 @@ export function createWorkstation(host: HTMLElement, options: WorkstationOptions
 			() => {
 				if (press) press.moved = true;
 				canvas.style.cursor = "grab";
+			},
+			{ signal },
+		);
+		document.addEventListener(
+			"mouseleave",
+			() => {
+				targetParallaxX = 0;
+				targetParallaxY = 0;
 				robotRig.clearAttention();
 			},
 			{ signal },
 		);
+
 		for (let index = 0; index < options.techStack.length; index++) {
 			const image = new Image();
 			image.decoding = "async";
@@ -717,7 +981,7 @@ export function createWorkstation(host: HTMLElement, options: WorkstationOptions
 				drawBadge(index);
 				if (!selectedProject && selectedTech?.id === options.techStack[index].id) {
 					robotRig.setTechnology(selectedTech, image);
-					robotRig.update(0, elapsed, playing, reducedMotion.matches);
+					evaluateScene(0, elapsed, playing);
 				}
 				render();
 			};
@@ -727,6 +991,7 @@ export function createWorkstation(host: HTMLElement, options: WorkstationOptions
 			};
 			image.src = options.techStack[index].logo;
 		}
+
 		const stop = () => {
 			if (frame) cancelAnimationFrame(frame);
 			frame = 0;
@@ -739,29 +1004,8 @@ export function createWorkstation(host: HTMLElement, options: WorkstationOptions
 			previous = now;
 			elapsed += delta;
 			acknowledgement = Math.max(0, acknowledgement - delta / 0.8);
-			assembly.position.y = Math.sin(elapsed * 1.2) * 0.09;
-			assembly.rotation.y = -0.13 + Math.sin(elapsed * 0.43) * 0.1;
-			robotRig.update(delta, elapsed, playing, reducedMotion.matches);
-			glow.emissiveIntensity = 1.6 + Math.sin(acknowledgement * Math.PI) * 0.65;
-			orbitNode.position.set(Math.cos(elapsed * 0.63) * 2.58, Math.sin(elapsed * 0.63) * 2.58, 0);
-			smallNode.position.set(
-				Math.cos(elapsed * 0.63 + Math.PI) * 2.58,
-				Math.sin(elapsed * 0.63 + Math.PI) * 2.58,
-				0,
-			);
-			floatingCube.rotation.y = elapsed * 0.6;
-			floatingCube.rotation.z = elapsed * 0.3;
-			floatingCube.position.y = 2.3 + Math.sin(elapsed * 1.65 + 0.5) * 0.15;
-			floatingDiamond.rotation.y = elapsed * 0.65;
-			floatingDiamond.position.y = 2.05 + Math.sin(elapsed * 1.5) * 0.2;
-			for (let index = 0; index < badges.length; index++) {
-				const badge = badges[index];
-				badge.position.y =
-					badgePositions[index % badgePositions.length][1] +
-					Math.sin(elapsed * 1.25 + index * 1.4) * 0.1;
-				badge.rotation.z = Math.sin(elapsed * 0.55 + index) * 0.06;
-			}
-			if (elapsed - lastScreen > 0.2) {
+			evaluateScene(delta, elapsed, true);
+			if (assembly.visible && elapsed - lastScreen > 0.2) {
 				drawScreen(elapsed);
 				lastScreen = elapsed;
 			}
@@ -778,8 +1022,8 @@ export function createWorkstation(host: HTMLElement, options: WorkstationOptions
 			pauseButton.setAttribute("aria-pressed", String(!playing));
 			pauseButton.setAttribute("aria-label", playing ? "暂停 3D 动画" : "播放 3D 动画");
 			pauseButton.innerHTML = playing
-				? '<span aria-hidden="true">Ⅱ</span> 暂停动画'
-				: '<span aria-hidden="true">▷</span> 播放动画';
+				? '<span aria-hidden="true">Ⅱ</span><em>暂停动画</em>'
+				: '<span aria-hidden="true">▷</span><em>播放动画</em>';
 			host.dataset.scenePlaying = String(playing);
 		};
 		const resize = () => {
@@ -789,17 +1033,22 @@ export function createWorkstation(host: HTMLElement, options: WorkstationOptions
 			renderer.setPixelRatio(Math.min(devicePixelRatio || 1, width < 600 ? 1.5 : 1.75));
 			renderer.setSize(width, height, false);
 			camera.aspect = width / height;
-			camera.fov = camera.aspect < 0.85 ? 38 : 35;
+			camera.fov = camera.aspect < 0.85 ? 40 : 35;
 			camera.updateProjectionMatrix();
+			evaluateScene(0, elapsed, playing);
 			render();
 		};
 		const updateTheme = () => {
 			const light = document.documentElement.dataset.theme === "light";
 			hemisphere.intensity = light ? 3.1 : 2.7;
-			renderer.toneMappingExposure = light ? 1.15 : 1.3;
-			shadowMaterial.opacity = light ? 0.55 : 0.8;
+			renderer.toneMappingExposure = light ? 1.15 : 1.28;
+			const accent = selectedProject?.color || selectedTech?.color || "#8bf6c9";
+			hologramStage.setTheme(light, accent);
+			robotRig.setTheme(light, "#8bf6c9");
+			evaluateScene(0, elapsed, playing);
 			render();
 		};
+
 		pauseButton.addEventListener(
 			"click",
 			() => {
@@ -814,20 +1063,22 @@ export function createWorkstation(host: HTMLElement, options: WorkstationOptions
 		resetButton.addEventListener(
 			"click",
 			() => {
-				camera.position.copy(cameraHome);
-				controls.target.copy(cameraTarget);
-				controls.update();
+				userAzimuth = 0;
+				userPolar = 0;
+				parallaxX = 0;
+				parallaxY = 0;
+				evaluateScene(0, elapsed, playing);
 				render();
 			},
 			{ signal },
 		);
-		controls.addEventListener("change", render);
 		const reducedChange = () => {
 			playing = !reducedMotion.matches;
 			robotRig.setMotion(playing);
-			robotRig.update(0, elapsed, playing, reducedMotion.matches);
+			evaluateScene(0, elapsed, playing);
 			updatePauseButton();
 			stop();
+			render();
 			start();
 		};
 		reducedMotion.addEventListener("change", reducedChange);
@@ -857,6 +1108,7 @@ export function createWorkstation(host: HTMLElement, options: WorkstationOptions
 			attributes: true,
 			attributeFilter: ["data-theme"],
 		});
+
 		const showFallback = () => {
 			lost = true;
 			stop();
@@ -881,7 +1133,7 @@ export function createWorkstation(host: HTMLElement, options: WorkstationOptions
 					host.dataset.sceneState = "ready";
 					pauseButton.disabled = false;
 					resetButton.disabled = false;
-					if (status) status.textContent = "拖动旋转 · 探索我的数字工作台";
+					if (status) status.textContent = "拖动旋转 · 滚动触发全息扫描";
 					resize();
 					applySelection();
 					robotRig.syncCommand(playing);
@@ -891,6 +1143,7 @@ export function createWorkstation(host: HTMLElement, options: WorkstationOptions
 			},
 			{ signal },
 		);
+
 		const dispose = () => {
 			if (disposed) return;
 			disposed = true;
@@ -900,7 +1153,6 @@ export function createWorkstation(host: HTMLElement, options: WorkstationOptions
 			resizeObserver.disconnect();
 			themeObserver.disconnect();
 			reducedMotion.removeEventListener("change", reducedChange);
-			controls.removeEventListener("change", render);
 			controls.dispose();
 			for (const image of pendingImages) {
 				image.onload = null;
@@ -931,19 +1183,20 @@ export function createWorkstation(host: HTMLElement, options: WorkstationOptions
 			},
 			{ signal },
 		);
+
 		orbitNode.position.set(2.58, 0, 0);
 		smallNode.position.set(-2.58, 0, 0);
 		resize();
 		updateTheme();
 		applySelection();
 		robotRig.syncCommand(playing);
-		robotRig.update(0, elapsed, playing, reducedMotion.matches);
+		evaluateScene(0, elapsed, playing);
 		updatePauseButton();
 		render();
 		host.dataset.sceneState = "ready";
 		pauseButton.disabled = false;
 		resetButton.disabled = false;
-		if (status) status.textContent = "拖动旋转 · 探索我的数字工作台";
+		if (status) status.textContent = "拖动旋转 · 滚动触发全息扫描";
 		start();
 		return dispose;
 	} catch (error) {
