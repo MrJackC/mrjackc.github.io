@@ -480,15 +480,14 @@
 /* === Sleek Low-Profile Translucent HUD Dock === */
 .story-hud-toast-row {
 	position: absolute;
-	top: 86px;
-	left: 50%;
-	transform: translateX(-50%);
+	top: 88px;
+	right: 28px;
 	z-index: 7;
 	pointer-events: none;
 	display: flex;
 	align-items: center;
-	justify-content: center;
-	max-width: calc(100% - 28px);
+	justify-content: flex-end;
+	max-width: calc(100% - 32px);
 }
 .story-hud-feedback {
 	padding: 5px 13px;
@@ -790,6 +789,10 @@
 	}
 	.story-hud-toast-row {
 		top: 76px;
+		left: 50%;
+		right: auto;
+		transform: translateX(-50%);
+		justify-content: center;
 	}
 	.story-hud-feedback {
 		font-size: 10px;
