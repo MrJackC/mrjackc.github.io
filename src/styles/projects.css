@@ -142,7 +142,7 @@
 	box-shadow: 0 18px 42px rgba(15, 56, 41, 0.1);
 }
 .preview-card:hover::before,
-.preview-card:focus-within::before {
+.preview-card:has(:focus-visible)::before {
 	opacity: 1;
 	transform: scale(1);
 }
@@ -188,12 +188,12 @@
 	box-shadow: 0 14px 32px rgba(15, 56, 41, 0.1);
 }
 .preview-card:hover .preview-card-media,
-.preview-card:focus-within .preview-card-media {
+.preview-card:has(:focus-visible) .preview-card-media {
 	border-color: color-mix(in srgb, var(--project-color, var(--accent)) 56%, var(--line));
 	box-shadow: 0 22px 48px rgba(0, 0, 0, 0.34);
 }
 :root[data-theme="light"] .preview-card:hover .preview-card-media,
-:root[data-theme="light"] .preview-card:focus-within .preview-card-media {
+:root[data-theme="light"] .preview-card:has(:focus-visible) .preview-card-media {
 	box-shadow: 0 18px 40px rgba(15, 56, 41, 0.14);
 }
 
@@ -208,8 +208,44 @@
 	will-change: transform;
 }
 .preview-card:hover .preview-card-img,
-.preview-card:focus-within .preview-card-img {
+.preview-card:has(:focus-visible) .preview-card-img {
 	--img-hover-scale: 1.045;
+}
+
+/* Crisp frosted-glass top-right arrow medallion (pure CSS hover, never freezes after click) */
+.preview-hover-badge {
+	position: absolute;
+	top: 14px;
+	right: 14px;
+	width: 36px;
+	height: 36px;
+	border-radius: 50%;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	color: var(--accent);
+	background: rgba(10, 17, 20, 0.72);
+	backdrop-filter: blur(12px);
+	-webkit-backdrop-filter: blur(12px);
+	border: 1px solid color-mix(in srgb, var(--project-color, var(--accent)) 48%, rgba(255, 255, 255, 0.16));
+	box-shadow: 0 10px 26px rgba(0, 0, 0, 0.32);
+	opacity: 0;
+	transform: translate3d(-5px, 5px, 0) scale(0.88);
+	transition:
+		opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+		transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+	pointer-events: none;
+}
+:root[data-theme="light"] .preview-hover-badge {
+	color: #142b24;
+	background: rgba(255, 255, 255, 0.88);
+	border-color: color-mix(in srgb, var(--project-color, var(--accent)) 52%, rgba(20, 43, 36, 0.14));
+	box-shadow: 0 8px 22px rgba(15, 56, 41, 0.16);
+}
+.preview-card:hover .preview-hover-badge,
+.preview-card:has(:focus-visible) .preview-hover-badge {
+	opacity: 1;
+	transform: translate3d(0, 0, 0) scale(1);
 }
 
 /* Signature bottom-right corner tab (david-hckh style) */
@@ -357,59 +393,16 @@
 		box-shadow 0.3s ease;
 }
 .preview-card-new:hover .preview-card-media-empty,
-.preview-card-new:focus-within .preview-card-media-empty {
+.preview-card-new:has(:focus-visible) .preview-card-media-empty {
 	border-color: var(--accent);
 	box-shadow: none;
 }
 .preview-card-new:hover .preview-plus-icon,
-.preview-card-new:focus-within .preview-plus-icon {
+.preview-card-new:has(:focus-visible) .preview-plus-icon {
 	color: var(--accent);
 	border-color: color-mix(in srgb, var(--accent) 60%, var(--line));
 	box-shadow: 0 0 28px color-mix(in srgb, var(--accent) 24%, transparent);
 	transform: rotate(90deg) scale(1.1);
-}
-
-/* Floating Magnetic Arrow Cursor Badge (fine pointers only) */
-.projects-cursor {
-	position: fixed;
-	top: 0;
-	left: 0;
-	z-index: 45;
-	width: 48px;
-	height: 48px;
-	border-radius: 50%;
-	background: var(--accent);
-	color: #071913;
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	font-size: 20px;
-	font-weight: 700;
-	box-shadow:
-		0 10px 30px color-mix(in srgb, var(--accent) 42%, transparent),
-		0 0 0 1px rgba(255, 255, 255, 0.25);
-	pointer-events: none;
-	opacity: 0;
-	transform: translate3d(-100px, -100px, 0) translate(-50%, -50%) scale(0.45);
-	transition: opacity 0.2s ease;
-	will-change: transform, opacity;
-}
-:root[data-theme="light"] .projects-cursor {
-	color: #ffffff;
-}
-.projects-cursor[data-cursor-state="arrow"],
-.projects-cursor[data-cursor-state="plus"] {
-	opacity: 1;
-}
-@media (hover: hover) and (pointer: fine) {
-	.project-section[data-custom-cursor="ready"] [data-cursor-zone] {
-		cursor: none;
-	}
-}
-@media (hover: none), (pointer: coarse) {
-	.projects-cursor {
-		display: none;
-	}
 }
 
 /* ==========================================================================

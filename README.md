@@ -32,7 +32,7 @@ npx --yes pnpm@9.14.4 preview --host 127.0.0.1
 | 配置                                      | 用途                                                                |
 | ----------------------------------------- | ------------------------------------------------------------------- |
 | `name`、`initials`、`siteName`            | 昵称、头像字母、站名                                                |
-| `role`、`techStack`、`now`                | 开发者身份、技术栈与首页「数字孪生 · Now 切片墙」的近期折腾与工程信条 |
+| `role`、`techStack`                       | 开发者身份与技术栈；技术栈统一用于首页技术卡片及三维显示器/悬浮标牌 |
 | `headline`、`heroLines`、`intro`、`about` | 站点描述、首页两行大标题、简介、关于我；大标题建议每行 4–6 个汉字   |
 | `avatar`                                  | 可选头像图片路径，如 `/media/avatar.jpg`                            |
 | `interests`                               | 兴趣标签                                                            |
@@ -54,7 +54,7 @@ npx --yes pnpm@9.14.4 preview --host 127.0.0.1
 
 当前 Orbit 灵感工作台、Shelf 数字收藏室、Form 界面实验室都是 **原创展示概念**，并非已经上线的个人产品。预览图位于 `public/projects/`，由本项目绘制，没有第三方截图依赖。替换为真实作品、图片与介绍后，将对应的 `sample` 改为 `false`；首页标签与快捷搜索会同步变化。建议预览图使用 16:10 比例，也支持其他比例等比投屏。
 
-首页作品区采用圆角独立画廊舞台、倾斜 `SELECTED` 贴纸标题与极简 2×2 双列网格（含末尾虚线 `+ 开启下一个想法` 联系卡片），支持随滚动平滑触发的反向缩放遮罩入场动画（外框由小放大同时内图反向回缩）、悬停柔和外底板浮现、内图微放大与精细指针磁吸 `↗` 跟随光标。点击作品封面或标题进入 `/projects/作品ID/` 详情页；点击「放大预览」打开 `#project-dialog` 大图弹窗；「投到 3D 屏幕」回到上方工作台并同步显示器画面，投屏不会重置视角或自动播放动画；暂停或减少动态效果时仍可切换。无 WebGL 或无 JavaScript 时，作品介绍、详情链接与原图直链照常可用。
+首页作品区采用圆角独立画廊舞台、倾斜 `SELECTED` 贴纸标题与极简 2×2 双列网格（含末尾虚线 `+ 开启下一个想法` 联系卡片），支持随滚动平滑触发的反向缩放遮罩入场动画（外框由小放大同时内图反向回缩）、悬停柔和外底板浮现、内图微放大与右上角毛玻璃 `↗` 徽章提示。点击作品封面或标题进入 `/projects/作品ID/` 详情页；点击「放大预览」打开 `#project-dialog` 大图弹窗；「投到 3D 屏幕」回到上方工作台并同步显示器画面，投屏不会重置视角或自动播放动画；暂停或减少动态效果时仍可切换。无 WebGL 或无 JavaScript 时，作品介绍、详情链接与原图直链照常可用。
 
 详情内容同样来自 `projects.ts`：`problem` 是问题背景，`designChoices` 是带标题的设计取舍，`highlights` 是细节列表，`architecture` 选择对应的流程方案。当前示例全部采用设计提案措辞，技术标签表示方案选型，不代表已实现的服务。详情页由 `src/pages/projects/[id].astro` 静态生成。首页、详情和三维屏幕共用 `ProjectPreview.astro` / `project-preview.ts` 的大图弹窗。
 
@@ -68,11 +68,9 @@ npx --yes pnpm@9.14.4 preview --host 127.0.0.1
 
 作品组件 / 样式在 `src/components/ProjectGallery.astro`、`src/styles/projects.css`；场景选择契约在 `src/scripts/tech-selection.ts`，所有入口使用 `selectWorkstation()` 更新模式与选择后再通知渲染器。快捷搜索在 `src/components/CommandPalette.astro` 和 `src/scripts/command-palette.ts`，主题动作与顶部按钮共用 `src/scripts/theme.ts`。
 
-## 数字孪生 Now 切片墙、项目架构与精选收藏
+## 项目架构与精选收藏
 
-首页技术栈下方提供「数字孪生 · Now 状态切片墙」（`src/components/TwinNowWall.astro`、`src/styles/twin-now.css`、`src/scripts/twin-now.ts`），展示来自 `personal.ts` 的近期折腾方向（支持点击切换详情）、基于真实浏览器本地时钟的昼夜节律与今日/年度进度、可切换节律并支持悬停调相的交互式双波信号示波器，以及个人工程信条；不捏造任何服务端指标或定位数据，无 JavaScript 时仍完整可读。
-
-`src/data/architectures.ts` 与 `ArchitectureFlow.astro` 继续为各作品详情页提供可点击的架构流程讲解（Orbit 详情页展示全栈节点流程，Shelf 与 Form 展示各自前端流程，无 JavaScript 时保留所有架构说明）。替换真实项目时，应同步填写准确架构。
+`src/data/architectures.ts` 与 `ArchitectureFlow.astro` 为各作品详情页提供可点击的架构流程讲解（Orbit 详情页展示全栈节点流程，Shelf 与 Form 展示各自前端流程，无 JavaScript 时保留所有架构说明）。替换真实项目时，应同步填写准确架构。
 
 `/collections/` 是精选资源收藏，和用于个人据点的 `/websites/` 分开。编辑 `src/data/collections.ts` 的 `title`、`publisher`、`url`、`category`、`tags`、`description` 与 `recommendation`，可替换为自己的推荐。当前七条是官方文档及开源项目的起步推荐；使用原始来源链接和本地简述，不抓取或转载正文。分类、单个标签和关键词组合筛选，支持无结果与重置；无 JavaScript 时全部卡片与外链仍可用。快捷搜索可以定位具体收藏卡片。
 

@@ -4,7 +4,7 @@ const controller = new AbortController();
 const { signal } = controller;
 const active = new Map<Element, Animation>();
 const targets = document.querySelectorAll<HTMLElement>(
-	"[data-reveal], .tech-deck-heading, .tech-card, .now-tile, .bento-grid > article, .latest-section .section-heading, .posts-grid > article",
+	"[data-reveal], .tech-deck-heading, .tech-card, .bento-grid > article, .latest-section .section-heading, .posts-grid > article",
 );
 const observer = new IntersectionObserver(
 	(entries) => {

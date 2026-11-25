@@ -41,13 +41,8 @@ const projectLink = (value: string) =>
 					id={`project-${project.id}`}
 					style={`--project-color: ${project.color}`}
 					data-preview-card
-					data-cursor-kind="arrow"
 				>
-					<a
-						class="preview-card-main"
-						href={url(`/projects/${project.id}/`)}
-						data-cursor-zone
-					>
+					<a class="preview-card-main" href={url(`/projects/${project.id}/`)}>
 						<div class="preview-card-media">
 							<img
 								class="preview-card-img"
@@ -57,6 +52,17 @@ const projectLink = (value: string) =>
 								alt={`${project.title}，${project.sample ? "原创概念界面" : "项目界面"}`}
 								loading="lazy"
 							/>
+							<span class="preview-hover-badge" aria-hidden="true">
+								<svg viewBox="0 0 18 18" width="15" height="15" fill="none">
+									<path
+										d="M5.25 12.75 12.75 5.25M6.75 5.25h6v6"
+										stroke="currentColor"
+										stroke-width="1.65"
+										stroke-linecap="round"
+										stroke-linejoin="round"
+									/>
+								</svg>
+							</span>
 							{project.sample && (
 								<span class="preview-corner-tab" aria-hidden="true">
 									示例概念
@@ -73,7 +79,7 @@ const projectLink = (value: string) =>
 						</div>
 					</a>
 
-					<div class="preview-card-bar" data-cursor-suppress>
+					<div class="preview-card-bar">
 						<ul class="preview-mini-stack" aria-label="技术选型">
 							{project.stack.map((tech) => (
 								<li>{tech}</li>
@@ -106,16 +112,11 @@ const projectLink = (value: string) =>
 			))}
 
 			{/* Signature david-hckh dashed '+' CTA card completing the 2x2 editorial grid */}
-			<article
-				class="preview-card preview-card-new"
-				data-preview-card
-				data-cursor-kind="arrow"
-			>
+			<article class="preview-card preview-card-new" data-preview-card>
 				<button
 					type="button"
 					class="preview-card-main preview-new-trigger"
 					data-open-contact
-					data-cursor-zone
 					aria-label="开启下一个新想法，打开联系方式"
 				>
 					<div class="preview-card-media preview-card-media-empty">
@@ -143,11 +144,6 @@ const projectLink = (value: string) =>
 					</div>
 				</button>
 			</article>
-		</div>
-
-		{/* Floating magnetic arrow cursor follower (fine mouse pointers only) */}
-		<div class="projects-cursor" data-projects-cursor data-cursor-state="hidden" aria-hidden="true">
-			<span data-projects-cursor-glyph>↗</span>
 		</div>
 	</div>
 </section>

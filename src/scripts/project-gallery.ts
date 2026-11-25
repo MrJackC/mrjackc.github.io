@@ -14,16 +14,14 @@ function easeOutCubic(t: number) {
 	return 1 - (1 - t) ** 3;
 }
 
+/** Scroll-linked inverse-zoom reveal (david-hckh style); hover state stays pure CSS so it can never freeze on click. */
 function initProjectGallery(section: HTMLElement) {
 	const controller = new AbortController();
 	const { signal } = controller;
 	const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
-	const finePointer = matchMedia("(hover: hover) and (pointer: fine)");
 
 	const sticker = section.querySelector<HTMLElement>("[data-projects-sticker]");
 	const cardEls = [...section.querySelectorAll<HTMLElement>("[data-preview-card]")];
-	const cursorEl = section.querySelector<HTMLElement>("[data-projects-cursor]");
-	const cursorGlyph = cursorEl?.querySelector<HTMLElement>("[data-projects-cursor-glyph]");
 
 	const cards: TrackedCard[] = cardEls.map((el) => ({
 		el,
@@ -36,21 +34,8 @@ function initProjectGallery(section: HTMLElement) {
 	let sectionVisible = false;
 	let rafId = 0;
 
-	// Magnetic floating cursor state
-	let cursorActive = false;
-	let cursorPressed = false;
-	let cursorX = 0;
-	let cursorY = 0;
-	let cursorTargetX = 0;
-	let cursorTargetY = 0;
-
-	if (finePointer.matches) {
-		section.dataset.customCursor = "ready";
-	}
-
 	const computeCardTarget = (el: HTMLElement, vh: number) => {
 		const rect = el.getBoundingClientRect();
-		// Reveal smoothly as the card enters from bottom of viewport and settles by mid-screen
 		const startY = vh * 1.06;
 		const endY = vh * 0.44;
 		const raw = clamp01((startY - rect.top) / Math.max(1, startY - endY));
@@ -134,17 +119,7 @@ function initProjectGallery(section: HTMLElement) {
 			applyStickerProgress(stickerCurrent);
 		}
 
-		if (cursorEl && cursorActive) {
-			const dx = cursorTargetX - cursorX;
-			const dy = cursorTargetY - cursorY;
-			cursorX += dx * 0.24;
-			cursorY += dy * 0.24;
-			const pressScale = cursorPressed ? 0.84 : 1;
-			cursorEl.style.transform = `translate3d(${cursorX.toFixed(1)}px, ${cursorY.toFixed(1)}px, 0) translate(-50%, -50%) scale(${pressScale})`;
-			if (Math.hypot(dx, dy) > 0.35) needsMore = true;
-		}
-
-		if (needsMore && (sectionVisible || cursorActive)) {
+		if (needsMore && sectionVisible) {
 			rafId = requestAnimationFrame(tick);
 		}
 	};
@@ -161,92 +136,15 @@ function initProjectGallery(section: HTMLElement) {
 		schedule();
 	};
 
-	// Magnetic cursor interactions over project card hit areas
-	const setCursorMode = (mode: "arrow" | "plus" | "none", clientX?: number, clientY?: number) => {
-		if (!cursorEl || !finePointer.matches) return;
-		if (mode === "none") {
-			cursorActive = false;
-			cursorEl.dataset.cursorState = "hidden";
-			cursorEl.style.transform = `translate3d(${cursorX.toFixed(1)}px, ${cursorY.toFixed(1)}px, 0) translate(-50%, -50%) scale(0.45)`;
-			return;
-		}
-		if (typeof clientX === "number" && typeof clientY === "number") {
-			if (!cursorActive) {
-				cursorX = clientX;
-				cursorY = clientY;
-			}
-			cursorTargetX = clientX;
-			cursorTargetY = clientY;
-		}
-		cursorActive = true;
-		cursorEl.dataset.cursorState = mode;
-		if (cursorGlyph) cursorGlyph.textContent = mode === "plus" ? "＋" : "↗";
-		schedule();
-	};
-
-	for (const card of cardEls) {
-		const mode = card.dataset.cursorKind === "plus" ? "plus" : "arrow";
-		const hoverZone = card.querySelector<HTMLElement>("[data-cursor-zone]") || card;
-		hoverZone.addEventListener(
-			"pointerenter",
-			(event) => {
-				if (event.pointerType !== "mouse") return;
-				setCursorMode(mode, event.clientX, event.clientY);
-			},
-			{ passive: true, signal },
-		);
-		hoverZone.addEventListener(
-			"pointermove",
-			(event) => {
-				if (event.pointerType !== "mouse") return;
-				const target = event.target as HTMLElement | null;
-				if (target?.closest("[data-cursor-suppress]")) {
-					setCursorMode("none");
-					return;
-				}
-				setCursorMode(mode, event.clientX, event.clientY);
-			},
-			{ passive: true, signal },
-		);
-		hoverZone.addEventListener(
-			"pointerleave",
-			() => {
-				cursorPressed = false;
-				setCursorMode("none");
-			},
-			{ passive: true, signal },
-		);
-		hoverZone.addEventListener(
-			"pointerdown",
-			(event) => {
-				if (event.pointerType !== "mouse") return;
-				cursorPressed = true;
-				schedule();
-			},
-			{ passive: true, signal },
-		);
-		hoverZone.addEventListener(
-			"pointerup",
-			() => {
-				cursorPressed = false;
-				schedule();
-			},
-			{ passive: true, signal },
-		);
-	}
-
 	const observer = new IntersectionObserver(
 		(entries) => {
 			sectionVisible = entries[0]?.isIntersecting ?? false;
 			if (sectionVisible) {
 				updateTargets(false);
 				schedule();
-			} else {
-				setCursorMode("none");
-				if (rafId) {
-					cancelAnimationFrame(rafId);
-					rafId = 0;
-				}
+			} else if (rafId) {
+				cancelAnimationFrame(rafId);
+				rafId = 0;
 			}
 		},
 		{ rootMargin: "120px 0px" },
@@ -275,7 +173,6 @@ function initProjectGallery(section: HTMLElement) {
 		{ signal },
 	);
 
-	// Initial sync so cards already in view settle immediately, while cards below start ready for zoom-reveal
 	updateTargets(true);
 
 	const dispose = () => {
