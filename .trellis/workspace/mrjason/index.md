@@ -8,8 +8,8 @@
 
 <!-- @@@auto:current-status -->
 - **Active File**: `journal-1.md`
-- **Total Sessions**: 7
-- **Last Active**: 2026-11-24
+- **Total Sessions**: 8
+- **Last Active**: 2026-11-25
 <!-- @@@/auto:current-status -->
 
 ---
@@ -19,7 +19,7 @@
 <!-- @@@auto:active-documents -->
 | File | Lines | Status |
 |------|-------|--------|
-| `journal-1.md` | ~232 | Active |
+| `journal-1.md` | ~261 | Active |
 <!-- @@@/auto:active-documents -->
 
 ---
@@ -29,6 +29,7 @@
 <!-- @@@auto:session-history -->
 | # | Date | Title | Commits | Branch |
 |---|------|-------|---------|--------|
+| 8 | 2026-11-25 | 3D Digital Twin Homepage, Chibi Pet Robot & David-HCKH Projects Archive v0.1.0 | `08369b6`, `26551fc`, `9377962`, `9b204f5`, `c1e8c5e`, `dcc5804`, `fc4c37d`, `db4c71d` | `main` |
 | 7 | 2026-11-24 | Interactive full-stack request trace lab | - | `-` |
 | 6 | 2026-11-24 | Expressive robot actions and technology holograms | - | `-` |
 | 5 | 2026-11-23 | Project stories, architecture, 3D picking and collections | - | `-` |

@@ -230,3 +230,32 @@ Replaced basic full-stack flow cards with a local request tracing lab and verifi
 ### Next Steps
 
 - Fresh local preview PID18940 at http://127.0.0.1:4321/; await user visual feedback; task remains in progress.
+
+
+## Session 8: 3D Digital Twin Homepage, Chibi Pet Robot & David-HCKH Projects Archive v0.1.0
+<!-- trellis-session: v=2 fp=44ca7eac11f3780a -->
+
+**Date**: 2026-11-25
+**Task**: 3D Digital Twin Homepage, Chibi Pet Robot & David-HCKH Projects Archive v0.1.0
+**Branch**: `main`
+
+### Summary
+
+Implemented 3-act sticky 3D scroll narrative, rounded chibi pet robot with X-Ray internal core, digital twin multi-view modes + keyboard/clock/pin sync, david-hckh style inverse-zoom projects gallery with frosted corner hover badges, and configured mrjackc.github.io for GitHub Pages deployment.
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `08369b6` | feat: recreate david-hckh style scroll 3D narrative, camera choreography, and hologram scan |
+| `26551fc` | feat: upgrade articulated two-bone robot details and redesign full-stack pipeline studio |
+| `9377962` | feat: resculpt robot into rounded Q-version chibi pet companion |
+| `9b204f5` | feat: add digital twin multi-view modes, internal core x-ray, keyboard sync, and telemetry hud |
+| `c1e8c5e` | feat: replace homepage request tutorial with digital twin now telemetry bento wall |
+| `dcc5804` | feat: redesign projects gallery with david-hckh inverse-zoom scroll reveal and magnetic cursor |
+| `fc4c37d` | fix: replace sticky project hover cursor with frosted corner badge and remove now wall |
+| `db4c71d` | chore: configure mrjackc.github.io site url and qr target |
+
+### Status
+
+[OK] **Completed**
