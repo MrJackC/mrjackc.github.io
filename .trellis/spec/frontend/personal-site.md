@@ -4,7 +4,8 @@
 Applies to the Fuwari-derived Astro static site, personal configuration, blog content and GitHub Pages integration. This site now has a custom showcase UI rather than Fuwari's original Swup shell.
 
 ## 2. Signatures
-- `src/data/personal.ts`: `PersonalConfig`, `Website`, `TechStackItem`, and exported `personal` own display identity, `role`, `techStack`, `heroLines: [string, string]`, personal links and QR settings. User supplied full-stack identity and Java/Spring/Vue/JavaScript/CSS; these are confirmed inputs, while private contact fields remain unconfigured.
+- `src/data/personal.ts`: `PersonalConfig`, `Website`, `TechStackItem`, `NowFocusItem`, `CraftPrinciple`, `PersonalNowConfig`, and exported `personal` own display identity, `role`, `techStack`, `now` (homepage Digital Twin Now Bento Wall), `heroLines: [string, string]`, personal links and QR settings. User supplied full-stack identity and Java/Spring/Vue/JavaScript/CSS; these are confirmed inputs, while private contact fields remain unconfigured.
+- `src/components/TwinNowWall.astro`, `src/styles/twin-now.css`, `src/scripts/twin-now.ts` own the homepage Digital Twin Now Telemetry Bento Wall (selectable focus tracks from `personal.now.focus`, genuine browser local clock / timezone / day & year cycle progress, interactive dual-wave Canvas harmonic oscilloscope with static SVG fallback and viewport/visibility pausing, and craft principles from `personal.now.principles`). Replaces the former homepage CRUD request tutorial while keeping zero fake server metrics or location data.
 - `src/layouts/SiteLayout.astro`: common document/head/navigation/footer/theme/contact dialog.
 - `src/utils/url-utils.ts`: `url(path: string)` prefixes internal URLs with `import.meta.env.BASE_URL`; `getPostUrlBySlug(slug)` owns article links.
 - `src/utils/content-utils.ts`: `getSortedPosts()` obtains publication order and excludes draft posts for production.

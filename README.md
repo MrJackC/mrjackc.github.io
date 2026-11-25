@@ -32,7 +32,7 @@ npx --yes pnpm@9.14.4 preview --host 127.0.0.1
 | 配置                                      | 用途                                                                |
 | ----------------------------------------- | ------------------------------------------------------------------- |
 | `name`、`initials`、`siteName`            | 昵称、头像字母、站名                                                |
-| `role`、`techStack`                       | 开发者身份与技术栈；技术栈统一用于首页技术卡片及三维显示器/悬浮标牌 |
+| `role`、`techStack`、`now`                | 开发者身份、技术栈与首页「数字孪生 · Now 切片墙」的近期折腾与工程信条 |
 | `headline`、`heroLines`、`intro`、`about` | 站点描述、首页两行大标题、简介、关于我；大标题建议每行 4–6 个汉字   |
 | `avatar`                                  | 可选头像图片路径，如 `/media/avatar.jpg`                            |
 | `interests`                               | 兴趣标签                                                            |
@@ -68,9 +68,11 @@ npx --yes pnpm@9.14.4 preview --host 127.0.0.1
 
 作品组件 / 样式在 `src/components/ProjectGallery.astro`、`src/styles/projects.css`；场景选择契约在 `src/scripts/tech-selection.ts`，所有入口使用 `selectWorkstation()` 更新模式与选择后再通知渲染器。快捷搜索在 `src/components/CommandPalette.astro` 和 `src/scripts/command-palette.ts`，主题动作与顶部按钮共用 `src/scripts/theme.ts`。
 
-## 流程演示与精选收藏
+## 数字孪生 Now 切片墙、项目架构与精选收藏
 
-`src/data/architectures.ts` 维护可点击的流程节点、解释与示意代码。首页全栈流程是可编辑的本地请求追踪台：可模拟正常的 201、空标题校验 400 和业务拒绝 422，并检查请求与响应 JSON、当前阶段说明和代码。它只在浏览器中串行播放有限步骤，不调用 API、不连接服务端，也不保存输入；Java 业务逻辑属于 Spring 同一个服务。Orbit 详情页保留节点式全栈讲解，Shelf 和 Form 使用各自的前端流程。减少动态效果时流程会即时完成；无 JavaScript 时仍保留所有架构说明。替换真实项目时，应同步填写准确架构。
+首页技术栈下方提供「数字孪生 · Now 状态切片墙」（`src/components/TwinNowWall.astro`、`src/styles/twin-now.css`、`src/scripts/twin-now.ts`），展示来自 `personal.ts` 的近期折腾方向（支持点击切换详情）、基于真实浏览器本地时钟的昼夜节律与今日/年度进度、可切换节律并支持悬停调相的交互式双波信号示波器，以及个人工程信条；不捏造任何服务端指标或定位数据，无 JavaScript 时仍完整可读。
+
+`src/data/architectures.ts` 与 `ArchitectureFlow.astro` 继续为各作品详情页提供可点击的架构流程讲解（Orbit 详情页展示全栈节点流程，Shelf 与 Form 展示各自前端流程，无 JavaScript 时保留所有架构说明）。替换真实项目时，应同步填写准确架构。
 
 `/collections/` 是精选资源收藏，和用于个人据点的 `/websites/` 分开。编辑 `src/data/collections.ts` 的 `title`、`publisher`、`url`、`category`、`tags`、`description` 与 `recommendation`，可替换为自己的推荐。当前七条是官方文档及开源项目的起步推荐；使用原始来源链接和本地简述，不抓取或转载正文。分类、单个标签和关键词组合筛选，支持无结果与重置；无 JavaScript 时全部卡片与外链仍可用。快捷搜索可以定位具体收藏卡片。
 

@@ -1,0 +1,604 @@
+/* ==========================================================================
+   Personal Digital Twin · Now Telemetry Bento Wall
+   ========================================================================== */
+.twin-now-section {
+	--now-lilac: #b9a4e6;
+	--now-amber: #f0c272;
+	--now-card-bg: color-mix(in srgb, var(--surface) 92%, #081214);
+	--now-inner-bg: color-mix(in srgb, var(--bg) 74%, var(--surface));
+	--now-hairline: color-mix(in srgb, var(--accent) 18%, var(--line));
+	padding: 52px 0 46px;
+}
+:root[data-theme="light"] .twin-now-section {
+	--now-lilac: #6e59b5;
+	--now-amber: #b87414;
+	--now-card-bg: #ffffff;
+	--now-inner-bg: #f3f8f6;
+	--now-hairline: color-mix(in srgb, var(--accent) 22%, var(--line));
+}
+
+.twin-now-section .section-heading {
+	align-items: end;
+}
+.twin-now-section .section-heading h2 {
+	font-size: clamp(27px, 3.2vw, 39px);
+	letter-spacing: -0.9px;
+}
+
+.twin-now-pill {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	padding: 7px 13px;
+	border-radius: 999px;
+	border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--line));
+	background: var(--soft);
+	color: var(--accent);
+	font-family: var(--mono);
+	font-size: 10.5px;
+	letter-spacing: 0.9px;
+	white-space: nowrap;
+	margin-bottom: 4px;
+}
+.twin-now-dot {
+	width: 7px;
+	height: 7px;
+	border-radius: 50%;
+	background: var(--accent);
+	box-shadow: 0 0 12px var(--accent);
+}
+
+/* Asymmetric 12-column Bento layout */
+.twin-now-bento {
+	display: grid;
+	grid-template-columns: repeat(12, minmax(0, 1fr));
+	gap: 16px;
+}
+
+.now-tile {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	padding: 24px 26px;
+	border-radius: 18px;
+	border: 1px solid var(--now-hairline);
+	background: var(--now-card-bg);
+	overflow: hidden;
+	isolation: isolate;
+	box-shadow:
+		0 16px 44px rgba(0, 0, 0, 0.2),
+		inset 0 1px 0 rgba(255, 255, 255, 0.04);
+	transition:
+		border-color 0.25s ease,
+		transform 0.25s ease,
+		box-shadow 0.25s ease;
+}
+:root[data-theme="light"] .now-tile {
+	box-shadow:
+		0 14px 36px rgba(15, 56, 41, 0.06),
+		inset 0 1px 0 #ffffff;
+}
+.now-tile::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	z-index: 0;
+	pointer-events: none;
+	opacity: var(--spot-opacity, 0);
+	background: radial-gradient(
+		320px circle at var(--spot-x, 50%) var(--spot-y, 50%),
+		color-mix(in srgb, var(--accent) 13%, transparent),
+		transparent 68%
+	);
+	transition: opacity 0.3s ease;
+}
+.now-tile > * {
+	position: relative;
+	z-index: 1;
+}
+.now-tile:hover {
+	border-color: color-mix(in srgb, var(--accent) 44%, var(--line));
+	transform: translateY(-2px);
+}
+
+.now-tile-focus {
+	grid-column: span 7;
+	background:
+		radial-gradient(ellipse 68% 58% at 100% 0%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 64%),
+		var(--now-card-bg);
+}
+.now-tile-chrono {
+	grid-column: span 5;
+	background:
+		radial-gradient(ellipse 72% 54% at 90% 10%, color-mix(in srgb, var(--now-lilac) 12%, transparent), transparent 66%),
+		linear-gradient(90deg, color-mix(in srgb, var(--accent) 5%, transparent) 1px, transparent 1px) 0 0 / 28px 28px,
+		linear-gradient(0deg, color-mix(in srgb, var(--accent) 5%, transparent) 1px, transparent 1px) 0 0 / 28px 28px,
+		var(--now-card-bg);
+}
+.now-tile-signal {
+	grid-column: span 5;
+	background:
+		radial-gradient(ellipse 75% 65% at 50% 60%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 68%),
+		var(--now-card-bg);
+}
+.now-tile-principles {
+	grid-column: span 7;
+	background:
+		radial-gradient(ellipse 60% 50% at 12% 100%, color-mix(in srgb, var(--now-lilac) 10%, transparent), transparent 64%),
+		var(--now-card-bg);
+}
+
+.now-tile-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	margin-bottom: 16px;
+}
+.now-kicker {
+	font-family: var(--mono);
+	font-size: 9.5px;
+	letter-spacing: 1.3px;
+	color: var(--muted);
+}
+.now-chip {
+	font-family: var(--mono);
+	font-size: 9px;
+	letter-spacing: 0.9px;
+	color: var(--accent);
+	padding: 3px 8px;
+	border-radius: 6px;
+	border: 1px solid color-mix(in srgb, var(--accent) 32%, var(--line));
+	background: var(--soft);
+	white-space: nowrap;
+}
+.now-tile-title {
+	font-size: 21px;
+	font-weight: 600;
+	letter-spacing: -0.4px;
+	margin-bottom: 14px;
+	color: var(--text);
+}
+
+/* === Tile 1: Focus Matrix === */
+.now-focus-list {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+.now-focus-row {
+	--row-accent: var(--accent);
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	width: 100%;
+	padding: 11px 14px;
+	border-radius: 11px;
+	border: 1px solid color-mix(in srgb, var(--line) 82%, transparent);
+	background: var(--now-inner-bg);
+	color: var(--text);
+	text-align: left;
+	cursor: pointer;
+	transition:
+		border-color 0.2s ease,
+		background 0.2s ease,
+		transform 0.2s ease;
+}
+.now-focus-row.tone-lilac {
+	--row-accent: var(--now-lilac);
+}
+.now-focus-row.tone-amber {
+	--row-accent: var(--now-amber);
+}
+.now-focus-row:hover {
+	border-color: color-mix(in srgb, var(--row-accent) 48%, var(--line));
+	transform: translateX(2px);
+}
+.now-focus-row[aria-pressed="true"] {
+	border-color: color-mix(in srgb, var(--row-accent) 62%, var(--line));
+	background: color-mix(in srgb, var(--row-accent) 11%, var(--now-inner-bg));
+}
+.now-focus-indicator {
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	background: var(--row-accent);
+	box-shadow: 0 0 10px color-mix(in srgb, var(--row-accent) 65%, transparent);
+	flex-shrink: 0;
+	opacity: 0.55;
+	transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.now-focus-row[aria-pressed="true"] .now-focus-indicator {
+	opacity: 1;
+	transform: scale(1.15);
+}
+.now-focus-main {
+	display: flex;
+	align-items: baseline;
+	flex-wrap: wrap;
+	gap: 4px 10px;
+	min-width: 0;
+}
+.now-focus-main strong {
+	font-size: 14px;
+	font-weight: 600;
+	color: var(--text);
+}
+.now-focus-main small {
+	font-family: var(--mono);
+	font-size: 10px;
+	color: var(--muted);
+}
+.now-focus-status {
+	margin-left: auto;
+	font-family: var(--mono);
+	font-size: 10px;
+	color: var(--row-accent);
+	padding: 3px 8px;
+	border-radius: 999px;
+	border: 1px solid color-mix(in srgb, var(--row-accent) 34%, transparent);
+	background: color-mix(in srgb, var(--row-accent) 10%, transparent);
+	white-space: nowrap;
+}
+
+.now-focus-detail {
+	margin-top: 14px;
+	padding: 12px 14px;
+	border-radius: 10px;
+	border: 1px dashed color-mix(in srgb, var(--accent) 30%, var(--line));
+	background: color-mix(in srgb, var(--accent) 5%, var(--now-inner-bg));
+	display: flex;
+	align-items: flex-start;
+	gap: 11px;
+}
+.now-detail-tag {
+	font-family: var(--mono);
+	font-size: 9.5px;
+	color: var(--accent);
+	padding: 2px 7px;
+	border-radius: 5px;
+	background: var(--soft);
+	white-space: nowrap;
+	margin-top: 2px;
+	flex-shrink: 0;
+}
+.now-focus-detail p {
+	font-size: 12.5px;
+	line-height: 1.75;
+	color: var(--muted);
+}
+
+/* === Tile 2: Real Local Chrono === */
+.now-phase-pill {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 3px 9px;
+	border-radius: 999px;
+	border: 1px solid color-mix(in srgb, var(--now-lilac) 40%, var(--line));
+	background: color-mix(in srgb, var(--now-lilac) 12%, transparent);
+	color: var(--now-lilac);
+	font-family: var(--mono);
+	font-size: 9.5px;
+	white-space: nowrap;
+}
+.now-phase-dot {
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+	background: currentColor;
+	box-shadow: 0 0 8px currentColor;
+}
+.now-clock-stage {
+	margin: 12px 0 22px;
+	padding: 18px 16px;
+	border-radius: 14px;
+	border: 1px solid color-mix(in srgb, var(--line) 85%, transparent);
+	background: color-mix(in srgb, var(--bg) 82%, transparent);
+	text-align: center;
+}
+.now-clock-readout {
+	font-family: var(--mono);
+	font-size: clamp(32px, 3.6vw, 44px);
+	font-weight: 700;
+	letter-spacing: 1.5px;
+	line-height: 1.1;
+	font-variant-numeric: tabular-nums;
+	color: var(--text);
+	text-shadow: 0 0 28px color-mix(in srgb, var(--accent) 28%, transparent);
+}
+:root[data-theme="light"] .now-clock-readout {
+	text-shadow: none;
+}
+.now-clock-meta {
+	margin-top: 9px;
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	font-family: var(--mono);
+	font-size: 10.5px;
+	letter-spacing: 0.8px;
+	color: var(--muted);
+}
+.now-clock-sep {
+	color: var(--accent);
+}
+
+.now-gauges {
+	margin-top: auto;
+	display: flex;
+	flex-direction: column;
+	gap: 13px;
+}
+.now-gauge-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	font-family: var(--mono);
+	font-size: 10px;
+	color: var(--muted);
+	margin-bottom: 6px;
+}
+.now-gauge-head strong {
+	color: var(--text);
+	font-variant-numeric: tabular-nums;
+}
+.now-gauge-track {
+	height: 7px;
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--line) 75%, transparent);
+	overflow: hidden;
+}
+.now-gauge-fill {
+	display: block;
+	height: 100%;
+	border-radius: 999px;
+	transition: width 0.5s ease;
+}
+.now-gauge-day {
+	background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 55%, transparent), var(--accent));
+	box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 50%, transparent);
+}
+.now-gauge-year {
+	background: linear-gradient(90deg, var(--now-lilac), var(--accent));
+}
+
+/* === Tile 3: Harmonic Signal Oscilloscope === */
+.now-wave-modes {
+	display: inline-flex;
+	align-items: center;
+	gap: 2px;
+	padding: 2px;
+	border-radius: 8px;
+	border: 1px solid color-mix(in srgb, var(--line) 85%, transparent);
+	background: var(--now-inner-bg);
+}
+.now-wave-modes button {
+	padding: 4px 8px;
+	border-radius: 6px;
+	border: 1px solid transparent;
+	background: transparent;
+	color: var(--muted);
+	font-size: 10.5px;
+	cursor: pointer;
+	transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+.now-wave-modes button:hover {
+	color: var(--text);
+}
+.now-wave-modes button[aria-pressed="true"] {
+	color: var(--accent);
+	background: var(--soft);
+	border-color: color-mix(in srgb, var(--accent) 40%, var(--line));
+}
+
+.now-scope-frame {
+	position: relative;
+	height: 146px;
+	border-radius: 13px;
+	border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--line));
+	background:
+		linear-gradient(90deg, color-mix(in srgb, var(--accent) 8%, transparent) 1px, transparent 1px) 0 0 / 26px 26px,
+		linear-gradient(0deg, color-mix(in srgb, var(--accent) 8%, transparent) 1px, transparent 1px) 0 0 / 26px 26px,
+		color-mix(in srgb, var(--bg) 88%, #040d10);
+	overflow: hidden;
+	cursor: crosshair;
+}
+:root[data-theme="light"] .now-scope-frame {
+	background:
+		linear-gradient(90deg, #14775414 1px, transparent 1px) 0 0 / 26px 26px,
+		linear-gradient(0deg, #14775414 1px, transparent 1px) 0 0 / 26px 26px,
+		#f2f9f6;
+}
+.now-scope-canvas {
+	position: relative;
+	z-index: 2;
+	display: block;
+	width: 100%;
+	height: 100%;
+	opacity: 0;
+	transition: opacity 0.3s ease;
+}
+.now-scope-frame[data-scope-ready="true"] .now-scope-canvas {
+	opacity: 1;
+}
+.now-scope-fallback {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	color: var(--accent);
+	z-index: 1;
+}
+.now-scope-frame[data-scope-ready="true"] .now-scope-fallback {
+	display: none;
+}
+.now-scope-crosshair {
+	position: absolute;
+	left: 50%;
+	top: 50%;
+	width: 14px;
+	height: 14px;
+	transform: translate(-50%, -50%);
+	border: 1px solid color-mix(in srgb, var(--accent) 32%, transparent);
+	border-radius: 50%;
+	pointer-events: none;
+	z-index: 1;
+}
+.now-scope-footer {
+	margin-top: 12px;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	font-family: var(--mono);
+	font-size: 9.5px;
+	color: var(--muted);
+}
+.now-scope-footer > span:first-child {
+	color: var(--accent);
+}
+.now-scope-hint {
+	opacity: 0.78;
+}
+
+/* === Tile 4: Craft Principles === */
+.now-principles-grid {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 12px;
+	margin-top: auto;
+	flex: 1;
+}
+.now-principle-card {
+	display: flex;
+	flex-direction: column;
+	padding: 16px 15px;
+	border-radius: 13px;
+	border: 1px solid color-mix(in srgb, var(--line) 85%, transparent);
+	background: var(--now-inner-bg);
+	position: relative;
+	transition:
+		border-color 0.22s ease,
+		transform 0.22s ease;
+}
+.now-principle-card::after {
+	content: "";
+	position: absolute;
+	left: 14px;
+	right: 14px;
+	top: 0;
+	height: 2px;
+	border-radius: 999px;
+	background: linear-gradient(90deg, var(--accent), transparent);
+	opacity: 0.35;
+	transition: opacity 0.22s ease;
+}
+.now-principle-card:hover {
+	border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+	transform: translateY(-2px);
+}
+.now-principle-card:hover::after {
+	opacity: 0.95;
+}
+.now-principle-top {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	margin-bottom: 14px;
+}
+.now-principle-index {
+	font-family: var(--mono);
+	font-size: 11px;
+	font-weight: 600;
+	color: var(--accent);
+}
+.now-principle-glyph {
+	width: 28px;
+	height: 28px;
+	border-radius: 8px;
+	border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--line));
+	background: var(--soft);
+	color: var(--accent);
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+}
+.now-principle-card h4 {
+	font-size: 14.5px;
+	font-weight: 600;
+	color: var(--text);
+	margin-bottom: 8px;
+	line-height: 1.4;
+}
+.now-principle-card p {
+	font-size: 12px;
+	line-height: 1.75;
+	color: var(--muted);
+}
+
+/* === Responsive === */
+@media (max-width: 1024px) {
+	.now-tile-focus,
+	.now-tile-chrono,
+	.now-tile-signal,
+	.now-tile-principles {
+		grid-column: span 6;
+	}
+	.now-tile-principles {
+		grid-column: span 12;
+	}
+	.now-tile-focus {
+		grid-column: span 12;
+	}
+}
+
+@media (max-width: 760px) {
+	.twin-now-section {
+		padding: 36px 0 32px;
+	}
+	.twin-now-section .section-heading {
+		display: block;
+	}
+	.twin-now-pill {
+		margin-top: 12px;
+	}
+	.twin-now-bento {
+		grid-template-columns: 1fr;
+		gap: 13px;
+	}
+	.now-tile-focus,
+	.now-tile-chrono,
+	.now-tile-signal,
+	.now-tile-principles {
+		grid-column: auto;
+		padding: 18px 16px;
+		border-radius: 15px;
+	}
+	.now-principles-grid {
+		grid-template-columns: 1fr;
+		gap: 10px;
+	}
+	.now-focus-detail {
+		flex-direction: column;
+		gap: 6px;
+	}
+	.now-scope-frame {
+		height: 124px;
+	}
+	.now-scope-hint {
+		display: none;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.now-tile,
+	.now-focus-row,
+	.now-principle-card,
+	.now-gauge-fill {
+		transition: none;
+	}
+	.now-tile::before {
+		display: none;
+	}
+}

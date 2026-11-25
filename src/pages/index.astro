@@ -6,8 +6,7 @@ import OrbitalCore from "../components/OrbitalCore.astro";
 import ProjectSelector from "../components/ProjectSelector.astro";
 import TechDeck from "../components/TechDeck.astro";
 import ProjectGallery from "../components/ProjectGallery.astro";
-import ArchitectureFlow from "../components/ArchitectureFlow.astro";
-import { architectures } from "../data/architectures";
+import TwinNowWall from "../components/TwinNowWall.astro";
 import "../styles/collections.css";
 import { personal } from "../data/personal";
 import { getSortedPosts } from "../utils/content-utils";
@@ -224,7 +223,7 @@ const posts = allPosts.slice(0, 3);
 
 	<div class="page-container">
 		<TechDeck technologies={personal.techStack} />
-		<ArchitectureFlow architecture={architectures.fullstack} interactiveRequestLab={true} />
+		<TwinNowWall now={personal.now} />
 		<ProjectGallery />
 		<div class="section-divider">
 			<span>02 — ABOUT THIS HUMAN</span>

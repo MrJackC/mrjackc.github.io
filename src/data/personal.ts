@@ -17,10 +17,34 @@ export interface TechStackItem {
 	description: string;
 }
 
+export interface NowFocusItem {
+	id: string;
+	title: string;
+	tag: string;
+	status: string;
+	summary: string;
+	accent: "mint" | "lilac" | "amber";
+}
+
+export interface CraftPrinciple {
+	index: string;
+	title: string;
+	summary: string;
+	icon: "cube" | "spark" | "compass";
+}
+
+export interface PersonalNowConfig {
+	headline: string;
+	description: string;
+	focus: NowFocusItem[];
+	principles: CraftPrinciple[];
+}
+
 export interface PersonalConfig {
 	name: string;
 	role: string;
 	techStack: TechStackItem[];
+	now: PersonalNowConfig;
 	initials: string;
 	siteName: string;
 	headline: string;
@@ -90,6 +114,56 @@ export const personal: PersonalConfig = {
 		},
 	],
 	initials: "J.",
+	now: {
+		headline: "此刻，我的数字切片",
+		description: "正在折腾的方向、本地实时时间节律，以及写代码时在意的事。",
+		focus: [
+			{
+				id: "digital-twin-space",
+				title: "数字孪生个人空间",
+				tag: "Three.js · WebGL",
+				status: "打磨中",
+				summary: "持续实验 3D 叙事镜头、萌宠交互与物理键盘/时钟同步，把博客做成可玩的空间。",
+				accent: "mint",
+			},
+			{
+				id: "fullstack-tools",
+				title: "轻量全栈灵感工具",
+				tag: "Java · Spring · Vue",
+				status: "探索中",
+				summary: "构思简洁顺手的个人知识与灵感工作台，追求清晰的数据边界与低负担体验。",
+				accent: "lilac",
+			},
+			{
+				id: "craft-motion",
+				title: "界面光影与克制动效",
+				tag: "CSS · Design Systems",
+				status: "沉淀中",
+				summary: "打磨深浅色一致性、玻璃层次与高对比度排版，让每个交互细节都有回应。",
+				accent: "amber",
+			},
+		],
+		principles: [
+			{
+				index: "01",
+				title: "先做出来，再打磨",
+				summary: "不把灵感留在备忘录里，尽快做出能跑、能摸到的最小原型。",
+				icon: "cube",
+			},
+			{
+				index: "02",
+				title: "克制才有高级感",
+				summary: "少一点无意义堆砌，把留白、对比度和反馈节奏打磨到位。",
+				icon: "spark",
+			},
+			{
+				index: "03",
+				title: "跨界保持好奇心",
+				summary: "在后端工程与前端视觉之间穿梭，往往能撞见最有趣的作品。",
+				icon: "compass",
+			},
+		],
+	},
 	siteName: "Jason's Space",
 	headline: "保持好奇，持续折腾。",
 	heroLines: ["保持好奇", "持续折腾"],
