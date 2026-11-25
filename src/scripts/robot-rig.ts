@@ -3,6 +3,8 @@ import type { TechStackItem } from "../data/personal";
 import type { RobotCommand } from "../data/robot";
 import { cancelRobotCommand, readRobotCommand, reportRobotPhase } from "./workstation-actions";
 
+export type TwinViewMode = "solid" | "twin" | "xray";
+
 interface RobotResources {
 	geometries: Set<THREE.BufferGeometry>;
 	materials: Set<THREE.Material>;
@@ -70,7 +72,31 @@ void main() {
 }
 `;
 
-/** Smooth Q-version chibi pet companion robot with soft rounded silhouette, wiggling ears, sparkle eyes and hologram scan shader. */
+const XRAY_SHELL_FRAGMENT = /* glsl */ `
+uniform vec3 uColor;
+uniform vec3 uRimColor;
+uniform float uOpacity;
+uniform float uTime;
+uniform float uMode; // 0 = twin blueprint, 1 = x-ray glass
+
+varying vec3 vWorldPos;
+varying vec3 vWorldNormal;
+varying vec3 vViewDir;
+
+void main() {
+	vec3 n = normalize(vWorldNormal);
+	vec3 v = normalize(vViewDir);
+	float ndv = clamp(abs(dot(n, v)), 0.0, 1.0);
+	float fresnel = pow(1.0 - ndv, mix(1.9, 2.45, uMode));
+
+	float grid = 0.78 + 0.22 * sin(vWorldPos.y * 44.0 - uTime * 3.0);
+	vec3 col = mix(uColor, uRimColor, clamp(fresnel * 1.25, 0.0, 1.0));
+	float alpha = (uOpacity + fresnel * mix(0.58, 0.72, uMode)) * mix(grid, 1.0, uMode * 0.6);
+	gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.88));
+}
+`;
+
+/** Smooth Q-version chibi pet companion with Digital Twin blueprint/X-Ray modes, internal reactor core, and laser hologram scan shader. */
 export function createRobotRig(
 	host: HTMLElement,
 	resources: RobotResources,
@@ -100,8 +126,40 @@ export function createRobotRig(
 	});
 	resources.materials.add(hologramShader);
 
-	// Soft vinyl-toy ceramic surfaces (smooth glossy highlights, zero harsh industrial edges)
-	const toyMat = (color: number, roughness = 0.28, metalness = 0.08, emissive = 0x000000, emissiveIntensity = 0) => {
+	// Digital Twin / X-Ray translucent shell shader
+	const twinShellUniforms = {
+		uColor: { value: new THREE.Color(0x164a4d) },
+		uRimColor: { value: new THREE.Color(0x8bf6c9) },
+		uOpacity: { value: 0.1 },
+		uTime: { value: 0 },
+		uMode: { value: 0 },
+	};
+	const twinShellShader = new THREE.ShaderMaterial({
+		vertexShader: HOLOGRAM_VERTEX,
+		fragmentShader: XRAY_SHELL_FRAGMENT,
+		uniforms: twinShellUniforms,
+		transparent: true,
+		depthWrite: false,
+		side: THREE.FrontSide,
+	});
+	resources.materials.add(twinShellShader);
+
+	const blueprintWireMat = new THREE.LineBasicMaterial({
+		color: 0x7ef7cc,
+		transparent: true,
+		opacity: 0.42,
+		depthWrite: false,
+	});
+	resources.materials.add(blueprintWireMat);
+
+	// Soft vinyl-toy ceramic surfaces
+	const toyMat = (
+		color: number,
+		roughness = 0.28,
+		metalness = 0.08,
+		emissive = 0x000000,
+		emissiveIntensity = 0,
+	) => {
 		const m = new THREE.MeshStandardMaterial({
 			color,
 			roughness,
@@ -115,13 +173,13 @@ export function createRobotRig(
 		return m;
 	};
 
-	const pearlShell = toyMat(0xeef8f3, 0.24, 0.06); // marshmallow pearl-white body & head
-	const softLilac = toyMat(0xc8b8f2, 0.3, 0.08); // pastel lilac ears, collar & cute hood trim
-	const softMint = toyMat(0x88f5c8, 0.26, 0.1); // soft mint cuffs, belly bib & ear inner pads
-	const deepSlate = toyMat(0x233338, 0.34, 0.22); // soft charcoal-slate joints & soles
-	const visorGlass = toyMat(0x0b161b, 0.12, 0.28); // glossy curved dark obsidian visor
-	const eyeGlow = toyMat(0x9affda, 0.18, 0.05, 0x5af2be, 1.55); // luminous mint-cyan kawaii eyes
-	const sparkleWhite = toyMat(0xffffff, 0.1, 0.0, 0xffffff, 1.8); // crisp starlight eye catchlights
+	const pearlShell = toyMat(0xeef8f3, 0.24, 0.06);
+	const softLilac = toyMat(0xc8b8f2, 0.3, 0.08);
+	const softMint = toyMat(0x88f5c8, 0.26, 0.1);
+	const deepSlate = toyMat(0x233338, 0.34, 0.22);
+	const visorGlass = toyMat(0x0b161b, 0.12, 0.28);
+	const eyeGlow = toyMat(0x9affda, 0.18, 0.05, 0x5af2be, 1.55);
+	const sparkleWhite = toyMat(0xffffff, 0.1, 0.0, 0xffffff, 1.8);
 	const blushPink = new THREE.MeshStandardMaterial({
 		color: 0xff9ec2,
 		emissive: 0xff6e9f,
@@ -133,6 +191,31 @@ export function createRobotRig(
 	});
 	resources.materials.add(blushPink);
 
+	// Internal Digital Twin X-Ray reactor/neural skeleton materials
+	const coreCyanMat = new THREE.MeshBasicMaterial({
+		color: 0x8bf6c9,
+		transparent: true,
+		opacity: 0.92,
+		toneMapped: false,
+	});
+	const coreLilacMat = new THREE.MeshBasicMaterial({
+		color: 0xc2b0ff,
+		transparent: true,
+		opacity: 0.88,
+		toneMapped: false,
+	});
+	const coreHaloMat = new THREE.MeshBasicMaterial({
+		color: 0x62f2d2,
+		transparent: true,
+		opacity: 0.35,
+		depthWrite: false,
+		toneMapped: false,
+		side: THREE.DoubleSide,
+	});
+	resources.materials.add(coreCyanMat);
+	resources.materials.add(coreLilacMat);
+	resources.materials.add(coreHaloMat);
+
 	const flameMaterial = new THREE.MeshBasicMaterial({
 		color: 0x89ffe2,
 		transparent: true,
@@ -142,11 +225,16 @@ export function createRobotRig(
 	});
 	resources.materials.add(flameMaterial);
 
-	// Reference shared glow color dynamically when user switches technologies
 	const sharedGlowRef = surfaces.glow instanceof THREE.MeshStandardMaterial ? surfaces.glow : null;
 
-	const physicalParts: { mesh: THREE.Mesh; castShadow: boolean }[] = [];
+	const physicalParts: {
+		mesh: THREE.Mesh;
+		solidMaterial: THREE.Material;
+		castShadow: boolean;
+		canTwinSwap: boolean;
+	}[] = [];
 	const hologramTwins: THREE.Mesh[] = [];
+	const blueprintEdges: THREE.LineSegments[] = [];
 
 	const addPart = (
 		geometry: THREE.BufferGeometry,
@@ -155,6 +243,7 @@ export function createRobotRig(
 		position: [number, number, number] = [0, 0, 0],
 		scale: [number, number, number] = [1, 1, 1],
 		withHologram = true,
+		withBlueprint = false,
 	) => {
 		resources.geometries.add(geometry);
 		const result = new THREE.Mesh(geometry, material);
@@ -164,7 +253,12 @@ export function createRobotRig(
 		result.receiveShadow = true;
 		parent.add(result);
 		if (withHologram) {
-			physicalParts.push({ mesh: result, castShadow: true });
+			physicalParts.push({
+				mesh: result,
+				solidMaterial: material,
+				castShadow: true,
+				canTwinSwap: material !== eyeGlow && material !== sparkleWhite,
+			});
 			const twin = new THREE.Mesh(geometry, hologramShader);
 			twin.scale.setScalar(1.007);
 			twin.castShadow = false;
@@ -174,6 +268,16 @@ export function createRobotRig(
 			twin.visible = false;
 			result.add(twin);
 			hologramTwins.push(twin);
+		}
+		if (withBlueprint) {
+			const edgeGeo = new THREE.EdgesGeometry(geometry, 24);
+			resources.geometries.add(edgeGeo);
+			const edgeLines = new THREE.LineSegments(edgeGeo, blueprintWireMat);
+			edgeLines.scale.setScalar(1.012);
+			edgeLines.userData.ignorePicking = true;
+			edgeLines.visible = false;
+			result.add(edgeLines);
+			blueprintEdges.push(edgeLines);
 		}
 		return result;
 	};
@@ -185,7 +289,17 @@ export function createRobotRig(
 		pos: [number, number, number] = [0, 0, 0],
 		scale: [number, number, number] = [1, 1, 1],
 		withHologram = true,
-	) => addPart(new THREE.SphereGeometry(r, 32, 24), material, parent, pos, scale, withHologram);
+		withBlueprint = false,
+	) =>
+		addPart(
+			new THREE.SphereGeometry(r, 32, 24),
+			material,
+			parent,
+			pos,
+			scale,
+			withHologram,
+			withBlueprint,
+		);
 
 	const smoothCapsule = (
 		r: number,
@@ -195,21 +309,30 @@ export function createRobotRig(
 		pos: [number, number, number] = [0, 0, 0],
 		scale: [number, number, number] = [1, 1, 1],
 		withHologram = true,
-	) => addPart(new THREE.CapsuleGeometry(r, len, 12, 22), material, parent, pos, scale, withHologram);
+		withBlueprint = false,
+	) =>
+		addPart(
+			new THREE.CapsuleGeometry(r, len, 12, 22),
+			material,
+			parent,
+			pos,
+			scale,
+			withHologram,
+			withBlueprint,
+		);
 
-	// === 1. Chubby Stubby Bean-Legs & Marshmallow Paw-Feet (y: 0.0 -> 0.44) ===
+	// === 1. Chubby Stubby Bean-Legs & Marshmallow Paw-Feet ===
 	const legs: THREE.Group[] = [];
 	const feet: THREE.Group[] = [];
 	const bootFlames: THREE.Mesh[] = [];
+	const internalJointNodes: THREE.Mesh[] = [];
 
 	for (const side of [-1, 1]) {
 		const leg = new THREE.Group();
 		leg.position.set(side * 0.21, 0.43, 0.02);
 		root.add(leg);
 
-		// Plump short marshmallow leg capsule
-		smoothCapsule(0.115, 0.14, pearlShell, leg, [0, -0.11, 0], [1, 1, 1.04]);
-		// Cute mint ankle cuff ring
+		smoothCapsule(0.115, 0.14, pearlShell, leg, [0, -0.11, 0], [1, 1, 1.04], true, true);
 		const ankleRing = addPart(
 			new THREE.TorusGeometry(0.108, 0.024, 12, 28),
 			softMint,
@@ -218,16 +341,26 @@ export function createRobotRig(
 		);
 		ankleRing.rotation.x = Math.PI / 2;
 
-		// Super round chubby bean-foot paw (sole sits smoothly at y = 0.0)
+		// Internal hip servo node (revealed in TWIN / X-RAY mode!)
+		const hipNode = addPart(
+			new THREE.OctahedronGeometry(0.055),
+			coreLilacMat,
+			leg,
+			[0, -0.02, 0],
+			[1, 1, 1],
+			false,
+		);
+		hipNode.visible = false;
+		hipNode.castShadow = false;
+		hipNode.userData.ignorePicking = true;
+		internalJointNodes.push(hipNode);
+
 		const foot = new THREE.Group();
 		foot.position.set(0, -0.27, 0.03);
 		leg.add(foot);
 
-		// Chubby rounded oval bean shoe
-		smoothSphere(0.165, pearlShell, foot, [0, -0.04, 0.04], [0.92, 0.66, 1.24]);
-		// Soft pastel lilac toe-bump cap
+		smoothSphere(0.165, pearlShell, foot, [0, -0.04, 0.04], [0.92, 0.66, 1.24], true, true);
 		smoothSphere(0.125, softLilac, foot, [0, -0.045, 0.155], [0.94, 0.62, 0.85]);
-		// Soft glowing hover pad rim underneath
 		const soleRim = addPart(
 			new THREE.TorusGeometry(0.12, 0.018, 10, 28),
 			eyeGlow,
@@ -236,10 +369,8 @@ export function createRobotRig(
 			[0.95, 1.25, 1],
 		);
 		soleRim.rotation.x = Math.PI / 2;
-		// Cushioned dark sole disc
 		smoothSphere(0.12, deepSlate, foot, [0, -0.125, 0.04], [0.96, 0.26, 1.22]);
 
-		// Soft mini hover glow puff under paw
 		const bootFlame = addPart(
 			new THREE.ConeGeometry(0.082, 0.22, 16, 1, true),
 			flameMaterial,
@@ -258,12 +389,11 @@ export function createRobotRig(
 		feet.push(foot);
 	}
 
-	// === 2. Plump Egg / Pear-Shaped Chubby Pet Body (y: 0.36 -> 1.06) ===
+	// === 2. Plump Pear-Shaped Chubby Pet Body + Internal X-Ray Reactor Core ===
 	const upperBody = new THREE.Group();
 	upperBody.position.set(0, 0.44, 0);
 	root.add(upperBody);
 
-	// Soft pear-like rounded tummy silhouette using smooth LatheGeometry!
 	const bellyPoints = [
 		new THREE.Vector2(0.0, 0.0),
 		new THREE.Vector2(0.24, 0.02),
@@ -274,34 +404,91 @@ export function createRobotRig(
 		new THREE.Vector2(0.24, 0.66),
 		new THREE.Vector2(0.0, 0.68),
 	];
-	const bellyGeo = new THREE.LatheGeometry(bellyPoints, 40);
-	addPart(bellyGeo, pearlShell, upperBody, [0, -0.02, 0], [1.04, 1, 0.96]);
+	const bellyGeo = new THREE.LatheGeometry(bellyPoints, 36);
+	addPart(bellyGeo, pearlShell, upperBody, [0, -0.02, 0], [1.04, 1, 0.96], true, true);
 
-	// Cute pastel-lilac scarf / collar ring wrapping the chubby neck!
 	const collar = addPart(
 		new THREE.TorusGeometry(0.31, 0.068, 16, 36),
 		softLilac,
 		upperBody,
 		[0, 0.61, 0.01],
 		[1.04, 0.96, 1],
+		true,
+		true,
 	);
 	collar.rotation.x = Math.PI / 2;
 
-	// Cute round mint belly-patch & glowing energy core gem (no blocky dark boxes!)
 	smoothSphere(0.25, softMint, upperBody, [0, 0.28, 0.36], [1.05, 0.92, 0.36]);
-	const coreRing = addPart(
-		new THREE.TorusGeometry(0.115, 0.022, 12, 32),
-		pearlShell,
-		upperBody,
-		[0, 0.28, 0.438],
-	);
-	coreRing.rotation.z = 0;
+	addPart(new THREE.TorusGeometry(0.115, 0.022, 12, 32), pearlShell, upperBody, [0, 0.28, 0.438]);
 	const coreGem = smoothSphere(0.088, eyeGlow, upperBody, [0, 0.28, 0.435], [1, 1, 0.45]);
 
-	// Tiny cute rounded plump backpack / tail-jet pod on the back
-	smoothSphere(0.26, softLilac, upperBody, [0, 0.33, -0.34], [1.05, 0.96, 0.68]);
-	// Cute tiny rounded bunny/cat nub tail at lower back!
+	smoothSphere(0.26, softLilac, upperBody, [0, 0.33, -0.34], [1.05, 0.96, 0.68], true, true);
 	const tail = smoothSphere(0.105, softMint, upperBody, [0, 0.13, -0.43], [1, 0.92, 1.08]);
+
+	// === INTERNAL DIGITAL TWIN REACTOR & NEURAL SPINE (shines through in TWIN / X-RAY mode!) ===
+	const bodyInternalCore = new THREE.Group();
+	bodyInternalCore.position.set(0, 0.31, 0);
+	bodyInternalCore.visible = false;
+	bodyInternalCore.userData.ignorePicking = true;
+	upperBody.add(bodyInternalCore);
+
+	const reactorCrystal = addPart(
+		new THREE.OctahedronGeometry(0.135, 0),
+		coreCyanMat,
+		bodyInternalCore,
+		[0, 0, 0],
+		[1, 1.15, 1],
+		false,
+	);
+	const reactorGyroA = addPart(
+		new THREE.TorusGeometry(0.21, 0.014, 10, 36),
+		coreLilacMat,
+		bodyInternalCore,
+		[0, 0, 0],
+		[1, 1, 1],
+		false,
+	);
+	const reactorGyroB = addPart(
+		new THREE.TorusGeometry(0.26, 0.011, 10, 36),
+		coreCyanMat,
+		bodyInternalCore,
+		[0, 0, 0],
+		[1, 1, 1],
+		false,
+	);
+	// Glowing vertical neural spine conduit up into the head
+	addPart(
+		new THREE.CylinderGeometry(0.032, 0.042, 0.56, 12),
+		coreHaloMat,
+		bodyInternalCore,
+		[0, 0.3, -0.02],
+		[1, 1, 1],
+		false,
+	);
+	// Spine telemetry vertebrae rings
+	for (let v = 0; v < 4; v++) {
+		const ring = addPart(
+			new THREE.TorusGeometry(0.068 - v * 0.005, 0.01, 8, 20),
+			v % 2 === 0 ? coreCyanMat : coreLilacMat,
+			bodyInternalCore,
+			[0, 0.12 + v * 0.12, -0.02],
+			[1, 1, 1],
+			false,
+		);
+		ring.rotation.x = Math.PI / 2;
+	}
+	// Shoulder power conduits
+	for (const side of [-1, 1]) {
+		const conduit = addPart(
+			new THREE.CylinderGeometry(0.018, 0.018, 0.38, 8),
+			coreHaloMat,
+			bodyInternalCore,
+			[side * 0.22, 0.14, 0],
+			[1, 1, 1],
+			false,
+		);
+		conduit.rotation.z = side * 1.18;
+	}
 
 	const jetFlames: THREE.Mesh[] = [];
 	for (const side of [-1, 1]) {
@@ -330,7 +517,7 @@ export function createRobotRig(
 		jetFlames.push(flame);
 	}
 
-	// === 3. Chubby Rounded Flipper / Marshmallow Mitten Arms (Zero Sharp Edges!) ===
+	// === 3. Chubby Rounded Flipper / Marshmallow Mitten Arms ===
 	const arms: THREE.Group[] = [];
 	const forearms: THREE.Group[] = [];
 	const hands: THREE.Group[] = [];
@@ -340,19 +527,27 @@ export function createRobotRig(
 		arm.position.set(side * 0.46, 0.47, 0.02);
 		upperBody.add(arm);
 
-		// Soft rounded shoulder cushion
 		smoothSphere(0.125, softMint, arm, [0, 0, 0], [1.05, 0.98, 1.05]);
-		// Plump capsule upper arm
-		smoothCapsule(0.098, 0.12, pearlShell, arm, [side * 0.04, -0.12, 0]);
+		smoothCapsule(0.098, 0.12, pearlShell, arm, [side * 0.04, -0.12, 0], [1, 1, 1], true, true);
 
-		// Soft elbow pivot
+		const shoulderNode = addPart(
+			new THREE.OctahedronGeometry(0.052),
+			coreCyanMat,
+			arm,
+			[0, 0, 0],
+			[1, 1, 1],
+			false,
+		);
+		shoulderNode.visible = false;
+		shoulderNode.castShadow = false;
+		shoulderNode.userData.ignorePicking = true;
+		internalJointNodes.push(shoulderNode);
+
 		const forearm = new THREE.Group();
 		forearm.position.set(side * 0.05, -0.22, 0);
 		arm.add(forearm);
 
-		// Plump rounded mitten forearm + cute soft paw-pad
-		smoothCapsule(0.102, 0.12, pearlShell, forearm, [0, -0.1, 0.01], [1.02, 1, 1.06]);
-		// Soft lilac wrist bangle ring
+		smoothCapsule(0.102, 0.12, pearlShell, forearm, [0, -0.1, 0.01], [1.02, 1, 1.06], true, true);
 		const wristBand = addPart(
 			new THREE.TorusGeometry(0.098, 0.022, 10, 26),
 			softLilac,
@@ -361,15 +556,12 @@ export function createRobotRig(
 		);
 		wristBand.rotation.x = Math.PI / 2;
 
-		// Round chubby mitten hand (like Baymax / Astro Bot cute rounded paw!)
 		const hand = new THREE.Group();
 		hand.position.set(0, -0.22, 0.015);
 		forearm.add(hand);
 
 		smoothSphere(0.115, pearlShell, hand, [0, -0.02, 0], [0.96, 1.05, 0.94]);
-		// Cute little stubby rounded thumb nub!
 		smoothSphere(0.052, softMint, hand, [-side * 0.09, -0.01, 0.045], [1, 1.15, 0.95]);
-		// Glowing tiny paw emitter dot on palm
 		smoothSphere(0.046, eyeGlow, hand, [0, 0.035, 0.075], [1, 0.8, 0.45]);
 
 		arms.push(arm);
@@ -377,15 +569,13 @@ export function createRobotRig(
 		hands.push(hand);
 	}
 
-	// === 4. Big Plump Q-Version Head + Curved Glossy Visor + Wiggling Pet Ears + Sparkle Eyes! ===
+	// === 4. Big Plump Q-Version Head + Wiggling Pet Ears + Internal Neural Brain Crystal ===
 	const head = new THREE.Group();
 	head.position.set(0, 1.05, 0.01);
 	upperBody.add(head);
 
-	// Big chubby marshmallow/bun head (smooth plump ellipsoid!)
-	smoothSphere(0.62, pearlShell, head, [0, 0.05, -0.02], [1.14, 0.92, 1.0]);
+	smoothSphere(0.62, pearlShell, head, [0, 0.05, -0.02], [1.14, 0.92, 1.0], true, true);
 
-	// Pastel-lilac rounded hood trim arc framing the top & sides of the head
 	const headBand = addPart(
 		new THREE.TorusGeometry(0.635, 0.055, 16, 48, Math.PI * 1.15),
 		softLilac,
@@ -395,7 +585,6 @@ export function createRobotRig(
 	);
 	headBand.rotation.z = -Math.PI * 0.075;
 
-	// Cute round cheek-side headphone buns with glowing mint rings
 	for (const side of [-1, 1]) {
 		smoothSphere(0.155, softLilac, head, [side * 0.69, 0.02, -0.02], [0.55, 1.05, 1.05]);
 		const earRing = addPart(
@@ -407,7 +596,6 @@ export function createRobotRig(
 		earRing.rotation.y = Math.PI / 2;
 	}
 
-	// ADORABLE WIGGLING PET EARS (soft rounded cat/bunny-like pet nubs on top of head!)
 	const petEars: THREE.Group[] = [];
 	for (const side of [-1, 1]) {
 		const ear = new THREE.Group();
@@ -416,25 +604,53 @@ export function createRobotRig(
 		ear.rotation.x = 0.08;
 		head.add(ear);
 
-		// Plump rounded outer ear dome
-		smoothCapsule(0.145, 0.14, softLilac, ear, [0, 0.1, 0], [1.02, 1.06, 0.72]);
-		// Soft glowing mint inner-ear cushion!
+		smoothCapsule(0.145, 0.14, softLilac, ear, [0, 0.1, 0], [1.02, 1.06, 0.72], true, true);
 		smoothCapsule(0.085, 0.09, softMint, ear, [0, 0.09, 0.072], [0.95, 1.0, 0.45]);
 		petEars.push(ear);
 	}
 
-	// Curved glossy dark-obsidian pill visor + concentric soft-mint trim hugging the rounded face flush!
+	// Internal Floating AI Neural Crystal inside Head (visible in TWIN / X-RAY mode!)
+	const headInternalCore = new THREE.Group();
+	headInternalCore.position.set(0, 0.12, -0.06);
+	headInternalCore.visible = false;
+	headInternalCore.userData.ignorePicking = true;
+	head.add(headInternalCore);
+
+	const brainCrystal = addPart(
+		new THREE.IcosahedronGeometry(0.19, 0),
+		coreLilacMat,
+		headInternalCore,
+		[0, 0, 0],
+		[1, 1, 1],
+		false,
+	);
+	const brainRing = addPart(
+		new THREE.TorusGeometry(0.32, 0.012, 10, 40),
+		coreCyanMat,
+		headInternalCore,
+		[0, 0, 0],
+		[1, 1, 1],
+		false,
+	);
+	brainRing.rotation.x = Math.PI / 2.4;
+
+	for (const coreGroup of [bodyInternalCore, headInternalCore]) {
+		coreGroup.traverse((part) => {
+			part.castShadow = false;
+			part.receiveShadow = false;
+		});
+	}
+
+	// Curved glossy dark-obsidian pill visor + concentric soft-mint trim
 	smoothSphere(0.566, softMint, head, [0, 0.02, 0.142], [1.04, 0.72, 0.87]);
 	smoothSphere(0.555, visorGlass, head, [0, 0.02, 0.17], [1.02, 0.69, 0.88]);
 
-	// === SUPER KAWAII FACE: Big Glossy Oval Eyes + Twin Starlight Catchlights + Happy ^ ^ Arcs + Blush! ===
 	const faceAnchor = new THREE.Group();
 	faceAnchor.position.set(0, 0.02, 0.625);
 	head.add(faceAnchor);
 
 	const eyes: THREE.Group[] = [];
 	const happyArcs: THREE.Mesh[] = [];
-	const cheeks: THREE.Mesh[] = [];
 
 	for (const side of [-1, 1]) {
 		const eyeGroup = new THREE.Group();
@@ -442,15 +658,11 @@ export function createRobotRig(
 		eyeGroup.rotation.y = side * 0.18;
 		faceAnchor.add(eyeGroup);
 
-		// Big round glossy chibi oval eye
 		smoothSphere(0.115, eyeGlow, eyeGroup, [0, 0, 0], [0.88, 1.12, 0.32], false);
-		// Primary bright white starlight catchlight dot (top-left of each pupil!)
 		smoothSphere(0.036, sparkleWhite, eyeGroup, [-0.028, 0.045, 0.034], [1, 1, 0.5], false);
-		// Tiny secondary bottom-right sparkle dot!
 		smoothSphere(0.018, sparkleWhite, eyeGroup, [0.032, -0.04, 0.033], [1, 1, 0.5], false);
 		eyes.push(eyeGroup);
 
-		// Adorable happy crescent eye arc (^ ^) shown during joyful wave/high-five!
 		const happyArc = addPart(
 			new THREE.TorusGeometry(0.088, 0.024, 10, 22, Math.PI),
 			eyeGlow,
@@ -464,7 +676,6 @@ export function createRobotRig(
 		happyArc.castShadow = false;
 		happyArcs.push(happyArc);
 
-		// Permanent delicate rosy-pink oval blush hugging the curved visor under each eye!
 		const cheek = smoothSphere(
 			0.072,
 			blushPink,
@@ -475,10 +686,8 @@ export function createRobotRig(
 		);
 		cheek.rotation.y = side * 0.3;
 		cheek.castShadow = false;
-		cheeks.push(cheek);
 	}
 
-	// Cute tiny curved pet smile (`w`-inspired sweet arc right between the cheeks!)
 	const smile = addPart(
 		new THREE.TorusGeometry(0.078, 0.019, 10, 22, Math.PI),
 		eyeGlow,
@@ -490,7 +699,6 @@ export function createRobotRig(
 	smile.rotation.z = Math.PI;
 	smile.castShadow = false;
 
-	// Tiny bouncy sprout antenna with plump glowing droplet/orb on crown!
 	const antennaPivot = new THREE.Group();
 	antennaPivot.position.set(0, 0.59, -0.02);
 	head.add(antennaPivot);
@@ -672,6 +880,33 @@ export function createRobotRig(
 		});
 	}
 
+	let twinMode: TwinViewMode = "solid";
+	const setTwinMode = (mode: TwinViewMode) => {
+		twinMode = mode;
+		const isSolid = mode === "solid";
+		const isXray = mode === "xray";
+		const isTwin = mode === "twin";
+
+		twinShellUniforms.uMode.value = isXray ? 1 : 0;
+		twinShellUniforms.uOpacity.value = isXray ? 0.08 : 0.16;
+
+		for (const item of physicalParts) {
+			if (!item.canTwinSwap) continue;
+			item.mesh.material = isSolid ? item.solidMaterial : twinShellShader;
+			item.mesh.castShadow = isSolid && item.castShadow;
+		}
+		for (const edge of blueprintEdges) {
+			edge.visible = isTwin;
+		}
+		const showCore = !isSolid;
+		bodyInternalCore.visible = showCore;
+		headInternalCore.visible = showCore;
+		for (const node of internalJointNodes) node.visible = showCore;
+		coreCyanMat.opacity = isXray ? 0.96 : 0.62;
+		coreLilacMat.opacity = isXray ? 0.92 : 0.58;
+		coreHaloMat.opacity = isXray ? 0.44 : 0.24;
+	};
+
 	let technology: TechStackItem | undefined;
 	const handWorldPos = new THREE.Vector3();
 	const rootInvMatrix = new THREE.Matrix4();
@@ -711,12 +946,22 @@ export function createRobotRig(
 			hologramUniforms.uBaseColor.value.set(0x0b8562);
 			hologramUniforms.uRimColor.value.set(0x13b685);
 			hologramUniforms.uCutColor.value.set(0x075c43);
+			twinShellUniforms.uColor.value.set(0x0f7c5d);
+			twinShellUniforms.uRimColor.value.set(0x10a479);
+			blueprintWireMat.color.set(0x0d8864);
+			coreCyanMat.color.set(0x0d9d73);
+			coreLilacMat.color.set(0x765ec9);
 			reticleMat.color.set(0x0e9d72);
 			flameMaterial.color.set(0x12b382);
 		} else {
 			hologramUniforms.uBaseColor.value.set(0x1bb8b0);
 			hologramUniforms.uRimColor.value.set(accentHex || "#8bf6c9");
 			hologramUniforms.uCutColor.value.set(0xe4fff5);
+			twinShellUniforms.uColor.value.set(0x164a4d);
+			twinShellUniforms.uRimColor.value.set(accentHex || "#8bf6c9");
+			blueprintWireMat.color.set(accentHex || "#8bf6c9");
+			coreCyanMat.color.set(0x8bf6c9);
+			coreLilacMat.color.set(0xc2b0ff);
 			reticleMat.color.set(accentHex || "#8bf6c9");
 			flameMaterial.color.set(0x89ffe2);
 		}
@@ -730,6 +975,7 @@ export function createRobotRig(
 	let antennaSwayZ = 0;
 	let prevHeadY = 0;
 	let prevRootY = 0;
+	let keyReaction = 0;
 	const desired = new THREE.Vector2();
 	const durations: Record<RobotCommand, number> = {
 		wave: 2.35,
@@ -753,6 +999,10 @@ export function createRobotRig(
 	const wake = () => {
 		idle = 0;
 		setSleeping(false);
+	};
+	const nudgeKeyboardReaction = () => {
+		wake();
+		keyReaction = 1;
 	};
 	const attention = (x: number, y: number) => {
 		wake();
@@ -815,20 +1065,43 @@ export function createRobotRig(
 			idle += delta;
 			if (idle > 16) setSleeping(true);
 		}
+		if (keyReaction > 0) keyReaction = Math.max(0, keyReaction - delta * 3.4);
 
-		// Gently tint core gem with subtle harmony to selected tech while keeping eyes kawaii mint!
 		if (sharedGlowRef) {
-			eyeGlow.emissiveIntensity = 1.45 + Math.sin(time * 2.4) * 0.16;
+			eyeGlow.emissiveIntensity = 1.45 + Math.sin(time * 2.4) * 0.16 + keyReaction * 0.35;
+		}
+
+		// Animate internal Digital Twin reactor gyros & brain crystal!
+		twinShellUniforms.uTime.value = time;
+		if (bodyInternalCore.visible) {
+			reactorCrystal.rotation.y = time * 1.6;
+			reactorCrystal.rotation.x = Math.sin(time * 1.1) * 0.35;
+			reactorGyroA.rotation.x = time * 1.3;
+			reactorGyroA.rotation.y = time * 0.8;
+			reactorGyroB.rotation.z = -time * 1.05;
+			reactorGyroB.rotation.x = Math.PI / 2 + Math.sin(time * 0.9) * 0.4;
+			brainCrystal.rotation.y = -time * 1.2;
+			brainCrystal.rotation.z = time * 0.6;
+			brainRing.rotation.z = time * 1.4;
+			for (const [idx, node] of internalJointNodes.entries()) {
+				node.rotation.y = time * 1.5 + idx;
+			}
 		}
 
 		const effectiveScan = THREE.MathUtils.clamp(scanProgress, 0, 1);
-		const isScanning = effectiveScan > 0.008;
+		const isScanning = effectiveScan > 0.008 && twinMode === "solid";
 
 		hologramUniforms.uTime.value = time;
 		hologramUniforms.uActive.value = isScanning ? 1 : 0;
 
 		const nextPresentation =
-			effectiveScan < 0.03 ? "physical" : effectiveScan > 0.96 ? "hologram" : "scan";
+			twinMode !== "solid"
+				? twinMode
+				: effectiveScan < 0.03
+					? "physical"
+					: effectiveScan > 0.96
+						? "hologram"
+						: "scan";
 		if (presentationState !== nextPresentation) {
 			presentationState = nextPresentation;
 			host.dataset.robotStoryPresentation = presentationState;
@@ -844,17 +1117,19 @@ export function createRobotRig(
 		const activeScanSweep =
 			effectiveScan > 0.04 && effectiveScan < 0.96 ? Math.sin(effectiveScan * Math.PI) : 0;
 
-		// Soft marshmallow bouncy hover + squash-and-stretch breathing!
 		const breath = Math.sin(time * (sleeping ? 1.15 : 2.3));
 		const bobAmp = (sleeping ? 0.025 : stageMix > 0.4 ? 0.075 : 0.09) * motionScale;
-		root.position.set(0, breath * bobAmp - (sleeping ? 0.04 : 0) + stageMix * 0.07, 0);
+		root.position.set(
+			0,
+			breath * bobAmp - (sleeping ? 0.04 : 0) + stageMix * 0.07 + keyReaction * 0.05,
+			0,
+		);
 		root.rotation.set(
 			hopFlight * 0.16,
 			Math.sin(time * 0.78) * (0.08 - stageMix * 0.03) * motionScale,
 			sleeping ? -0.05 : Math.sin(time * 1.15) * 0.032 * motionScale,
 		);
-		// Cute marshmallow breathing squish
-		const squish = breath * 0.018 * motionScale;
+		const squish = breath * 0.018 * motionScale - keyReaction * 0.025;
 		root.scale.set(1 + squish * 0.65, 1 - squish, 1 + squish * 0.65);
 
 		upperBody.position.y = 0.44;
@@ -864,16 +1139,14 @@ export function createRobotRig(
 			-lookX * 0.04,
 		);
 
-		// Pulsing heart/core gem + wagging cute bunny tail!
-		coreGem.scale.setScalar(1 + Math.sin(time * 3.1) * 0.08 * motionScale);
+		coreGem.scale.setScalar(1 + Math.sin(time * 3.1) * 0.08 * motionScale + keyReaction * 0.16);
 		tail.position.x = Math.sin(time * 5.2) * 0.025 * motionScale;
 		tail.position.y = 0.13 + Math.abs(Math.sin(time * 2.6)) * 0.015 * motionScale;
 
-		// Curious tilted head + wiggling pet ears!
 		const scanLookY = activeScanSweep * (effectiveScan - 0.45) * 0.24;
 		head.rotation.set(
-			sleeping ? 0.28 : -lookY * 0.22 - scanLookY + breath * 0.03,
-			lookX * 0.4 + Math.sin(time * 0.56) * 0.055 * motionScale,
+			sleeping ? 0.28 : -lookY * 0.22 - scanLookY + breath * 0.03 + keyReaction * 0.08,
+			lookX * 0.4 + Math.sin(time * 0.56) * 0.055 * motionScale - keyReaction * 0.22 * (1 - stageMix),
 			sleeping ? -0.14 : -lookX * 0.12 + Math.sin(time * 1.1) * 0.042 * motionScale,
 		);
 
@@ -882,11 +1155,10 @@ export function createRobotRig(
 			const earWiggle = Math.sin(time * 3.2 + index * 1.4) * 0.055 * motionScale;
 			ear.rotation.z = sleeping
 				? -sign * 0.72
-				: -sign * (0.32 + earWiggle - Math.abs(lookX) * 0.08);
+				: -sign * (0.32 + earWiggle - Math.abs(lookX) * 0.08 - keyReaction * 0.14);
 			ear.rotation.x = sleeping ? 0.26 : 0.06 + Math.sin(time * 2.4 + index) * 0.04 * motionScale;
 		}
 
-		// Natural double-blink cadence + big sparkly eyes + permanent rosy blush!
 		const blinkCycle = time % 5.0;
 		const singleBlink =
 			blinkCycle > 4.45 && blinkCycle < 4.62
@@ -910,7 +1182,6 @@ export function createRobotRig(
 		blushPink.opacity = sleeping ? 0.45 : 0.68;
 		blushPink.emissiveIntensity = sleeping ? 0.3 : 0.62;
 
-		// Cute stubby paddling bean-feet hover pose
 		for (const [index, leg] of legs.entries()) {
 			const sign = index === 0 ? -1 : 1;
 			const phaseOffset = index * Math.PI;
@@ -923,14 +1194,17 @@ export function createRobotRig(
 			feet[index].rotation.set(0.12 + stageMix * 0.16 + paddle * 0.4, 0, 0);
 		}
 
-		// Cute chubby flipper-arms resting & gentle bounce
 		for (const [index, arm] of arms.entries()) {
 			const sign = index === 0 ? -1 : 1;
 			const sway = Math.sin(time * 1.9 + index * 1.6) * 0.07 * motionScale;
 			arm.rotation.set(
 				sway - hopFlight * 0.24,
 				0,
-				sign * (0.24 + Math.sin(time * 2.3) * 0.045 * motionScale + hopFlight * 0.55 + activeScanSweep * 0.16),
+				sign *
+					(0.24 +
+						Math.sin(time * 2.3) * 0.045 * motionScale +
+						hopFlight * 0.55 +
+						activeScanSweep * 0.16),
 			);
 			forearms[index].rotation.set(-0.24 - sway * 0.5, 0, sign * 0.06);
 			hands[index].rotation.set(0.08, 0, 0);
@@ -941,7 +1215,6 @@ export function createRobotRig(
 		energy.visible = false;
 		releaseRing.visible = false;
 
-		// Right mitten paw gently holds up the glowing technology hologram
 		const showHandHolo = Boolean(technology) && !action && !sleeping;
 		hologram.visible = showHandHolo;
 		if (showHandHolo) {
@@ -964,7 +1237,6 @@ export function createRobotRig(
 			scan.position.y = -0.1 + ((time * 0.24) % 1) * 0.45;
 		}
 
-		// === Extra-Cute Chibi Finite Actions (Wave, High-Five, Spin, Charge) ===
 		if (action) {
 			const nextPhase = moving ? "running" : "paused";
 			if (phase !== nextPhase) {
@@ -984,23 +1256,22 @@ export function createRobotRig(
 
 			switch (action) {
 				case "wave": {
-					// Super happy bouncy wave with wiggling ears, ^ ^ crescent eyes & glowing pink blush!
 					const waveOsc = Math.sin(progress * Math.PI * 10);
 					const bounce = Math.abs(Math.sin(progress * Math.PI * 4));
 					root.position.y += bounce * 0.12 * weight;
-					root.scale.set(1 - bounce * 0.045 * weight, 1 + bounce * 0.065 * weight, 1 - bounce * 0.045 * weight);
-
+					root.scale.set(
+						1 - bounce * 0.045 * weight,
+						1 + bounce * 0.065 * weight,
+						1 - bounce * 0.045 * weight,
+					);
 					arms[1].rotation.set(-0.24 * weight, 0, 0.28 + weight * 1.95);
 					forearms[1].rotation.set(-0.18 * weight, 0, weight * (0.34 + waveOsc * 0.48));
 					hands[1].rotation.set(0, 0, waveOsc * 0.25 * weight);
 					arms[0].rotation.set(0.1 * weight, 0, -0.52 * weight);
 					forearms[0].rotation.set(-0.24 * weight, 0, 0.45 * weight);
-
 					head.rotation.set(-0.08 * weight, 0.12 * weight, -0.16 * weight + waveOsc * 0.04 * weight);
-					// Joyful perked wiggling ears!
 					petEars[0].rotation.z = 0.2 + waveOsc * 0.14 * weight;
 					petEars[1].rotation.z = -0.2 - waveOsc * 0.14 * weight;
-
 					blushPink.opacity = 0.95;
 					blushPink.emissiveIntensity = 1.4;
 					if (progress > 0.18 && progress < 0.84) {
@@ -1012,25 +1283,20 @@ export function createRobotRig(
 					break;
 				}
 				case "high-five": {
-					// Chubby anticipation squish -> joyful jump with ^ ^ eyes -> paw slap -> squishy bounce landing!
 					const jump = Math.sin(Math.max(0, (progress - 0.16) / 0.7) * Math.PI);
 					const crouch = progress < 0.2 ? Math.sin((progress / 0.2) * Math.PI) : 0;
 					root.position.y += jump * 0.36 - crouch * 0.08;
 					root.position.z = jump * 0.24;
 					const stretch = jump * 0.07 - crouch * 0.09;
 					root.scale.set(1 - stretch * 0.65, 1 + stretch, 1 - stretch * 0.65);
-
 					head.rotation.set(-0.12 * weight, 0.08 * weight, -0.06 * weight);
 					arms[1].rotation.set(-1.35 * weight, 0, 0.28 + 1.08 * weight);
 					forearms[1].rotation.set(-0.32 * weight, 0, 0.2 * weight);
 					arms[0].rotation.set(0.35 * jump, 0, -0.58 * jump);
-
-					// Cute kicking bean feet in mid-air!
 					legs[0].rotation.x = -0.45 * jump - 0.25 * crouch;
 					legs[1].rotation.x = 0.28 * jump - 0.25 * crouch;
 					petEars[0].rotation.z = 0.18 + jump * 0.18;
 					petEars[1].rotation.z = -0.18 - jump * 0.18;
-
 					blushPink.opacity = 0.95;
 					blushPink.emissiveIntensity = 1.45;
 					thrusterPower = Math.max(thrusterPower, jump * 1.15);
@@ -1043,14 +1309,12 @@ export function createRobotRig(
 					break;
 				}
 				case "spin": {
-					// Joyful pet twirl with floppy ears, outstretched paws & bouncy stretch!
 					const air = Math.sin(progress * Math.PI);
 					const easedSpin = progress * progress * (3 - 2 * progress);
 					root.rotation.y += easedSpin * Math.PI * 2;
 					root.position.y += air * 0.46;
 					root.rotation.z = Math.sin(progress * Math.PI * 2) * 0.14;
 					root.scale.set(1 - air * 0.05, 1 + air * 0.08, 1 - air * 0.05);
-
 					arms[0].rotation.set(-0.15 * weight, 0, -0.25 - weight * 1.2);
 					arms[1].rotation.set(-0.15 * weight, 0, 0.25 + weight * 1.2);
 					legs[0].rotation.x = -0.35 * air;
@@ -1067,7 +1331,6 @@ export function createRobotRig(
 					break;
 				}
 				case "charge": {
-					// Cute chibi power-up gather -> sparkle burst!
 					energy.visible = true;
 					const isRelease = progress > 0.7;
 					const release = isRelease ? (progress - 0.7) / 0.3 : 0;
@@ -1081,7 +1344,6 @@ export function createRobotRig(
 					const squishCharge = gather * 0.055 - release * 0.07;
 					root.scale.set(1 + squishCharge * 0.6, 1 - squishCharge, 1 + squishCharge * 0.6);
 					head.rotation.set(gather * 0.15 - release * 0.22, 0, 0);
-
 					const armSpread = isRelease ? 1.48 * (1 - release * 0.25) : 0.45 + gather * 0.35;
 					arms[0].rotation.set(-0.3 * gather, 0, -armSpread);
 					arms[1].rotation.set(-0.3 * gather, 0, armSpread);
@@ -1089,15 +1351,12 @@ export function createRobotRig(
 					forearms[1].rotation.set(-0.75 * gather, 0, 0);
 					legs[0].rotation.set(-0.18 * weight, 0, -0.18 * weight);
 					legs[1].rotation.set(-0.18 * weight, 0, 0.18 * weight);
-
-					// Perked ears & bright wide sparkle eyes on release!
 					petEars[0].rotation.z = 0.18 - release * 0.12;
 					petEars[1].rotation.z = -0.18 + release * 0.12;
 					eyes[0].scale.set(1.14, 0.76 + release * 0.42, 1);
 					eyes[1].scale.set(1.14, 0.76 + release * 0.42, 1);
 					blushPink.opacity = 0.88;
 					blushPink.emissiveIntensity = 1.2;
-
 					thrusterPower = Math.max(thrusterPower, 0.7 + gather * 0.9 + (isRelease ? 1.1 : 0));
 					energyMaterial.opacity = (0.38 + Math.sin(progress * Math.PI * 12) * 0.16) * weight;
 					particleMaterial.opacity = 0.9 * weight;
@@ -1128,7 +1387,7 @@ export function createRobotRig(
 			}
 		}
 
-		// Velocity-damped spring physics for crown sprout antenna!
+		// Velocity-damped spring physics for crown sprout antenna
 		const headVelY = delta > 0 ? (head.rotation.y - prevHeadY) / delta : 0;
 		const rootVelY = delta > 0 ? (root.position.y - prevRootY) / delta : 0;
 		prevHeadY = head.rotation.y;
@@ -1149,8 +1408,8 @@ export function createRobotRig(
 		antennaPivot.rotation.set(antennaSwayX, 0, antennaSwayZ);
 		antennaOrb.scale.setScalar(1 + Math.sin(time * 3.4) * 0.08 * motionScale);
 
-		// Soft plasma hover flames on backpack & chubby boots
-		const flameVisible = thrusterPower > 0.08 && effectiveScan < 0.85;
+		// Plasma hover flames (boot flames ignite only during jump/spin/charge flight)
+		const flameVisible = thrusterPower > 0.08 && effectiveScan < 0.85 && twinMode === "solid";
 		const flameFlicker = 0.86 + 0.24 * Math.sin(time * 28.0);
 		flameMaterial.opacity = Math.min(0.6, thrusterPower * 0.34);
 		for (const flame of jetFlames) {
@@ -1170,7 +1429,7 @@ export function createRobotRig(
 			);
 		}
 
-		// Sync world-space clipping plane and floating scan reticle after pose transforms
+		// Sync world-space clipping plane and floating scan reticle
 		object.updateWorldMatrix(true, false);
 		root.updateWorldMatrix(true, false);
 		const scanLocalY = -0.05 + effectiveScan * 2.48;
@@ -1184,10 +1443,10 @@ export function createRobotRig(
 		}
 
 		for (const twin of hologramTwins) twin.visible = isScanning;
-		const allowShadow = effectiveScan < 0.72;
+		const allowShadow = effectiveScan < 0.72 && twinMode === "solid";
 		for (const item of physicalParts) item.mesh.castShadow = allowShadow && item.castShadow;
 
-		const showReticle = effectiveScan > 0.02 && effectiveScan < 0.98;
+		const showReticle = isScanning && effectiveScan > 0.02 && effectiveScan < 0.98;
 		scanReticle.visible = showReticle;
 		if (showReticle) {
 			scanReticle.position.y = scanLocalY;
@@ -1217,6 +1476,8 @@ export function createRobotRig(
 		setMotion,
 		setTechnology,
 		setTheme,
+		setTwinMode,
+		nudgeKeyboardReaction,
 		getAnchorWorldPositions,
 	};
 }

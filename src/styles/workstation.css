@@ -100,6 +100,316 @@
 	box-shadow: 0 28px 64px #0f38291f;
 }
 
+/* Digital Twin Blueprint / X-Ray CAD engineering grid backdrop */
+.robot-story[data-twin-mode="twin"] .story-chamber-bg,
+.robot-story[data-twin-mode="xray"] .story-chamber-bg {
+	background:
+		linear-gradient(90deg, color-mix(in srgb, var(--accent) 9%, transparent) 1px, transparent 1px) 0 0 / 44px 44px,
+		linear-gradient(0deg, color-mix(in srgb, var(--accent) 9%, transparent) 1px, transparent 1px) 0 0 / 44px 44px,
+		radial-gradient(ellipse 74% 64% at 50% 60%, #104e54 0%, #061c26 48%, #030a11 100%);
+}
+:root[data-theme="light"] .robot-story[data-twin-mode="twin"] .story-chamber-bg,
+:root[data-theme="light"] .robot-story[data-twin-mode="xray"] .story-chamber-bg {
+	background:
+		linear-gradient(90deg, #0d886416 1px, transparent 1px) 0 0 / 44px 44px,
+		linear-gradient(0deg, #0d886416 1px, transparent 1px) 0 0 / 44px 44px,
+		radial-gradient(ellipse 70% 60% at 50% 60%, #cbeee4 0%, #e4f5f0 48%, #f3faf7 100%);
+}
+.robot-story[data-twin-mode="twin"] .hero-peel-veil,
+.robot-story[data-twin-mode="xray"] .hero-peel-veil {
+	background:
+		linear-gradient(90deg, color-mix(in srgb, var(--accent) 7%, transparent) 1px, transparent 1px) 0 0 / 44px 44px,
+		linear-gradient(0deg, color-mix(in srgb, var(--accent) 7%, transparent) 1px, transparent 1px) 0 0 / 44px 44px,
+		radial-gradient(
+			ellipse 54% 52% at 72% 48%,
+			color-mix(in srgb, var(--accent) 16%, transparent),
+			transparent 68%
+		),
+		#0a1318;
+}
+:root[data-theme="light"] .robot-story[data-twin-mode="twin"] .hero-peel-veil,
+:root[data-theme="light"] .robot-story[data-twin-mode="xray"] .hero-peel-veil {
+	background:
+		linear-gradient(90deg, #0d886414 1px, transparent 1px) 0 0 / 44px 44px,
+		linear-gradient(0deg, #0d886414 1px, transparent 1px) 0 0 / 44px 44px,
+		radial-gradient(ellipse 54% 52% at 72% 48%, #14775414, transparent 68%),
+		#f4fbf8;
+}
+
+/* === Top-Left Digital Twin Compass Status Rail === */
+.twin-compass-rail {
+	position: absolute;
+	top: 88px;
+	left: 28px;
+	z-index: 5;
+	pointer-events: none;
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+	padding: 5px 11px;
+	border-radius: 999px;
+	border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--line));
+	background: color-mix(in srgb, var(--surface) 74%, transparent);
+	backdrop-filter: blur(14px);
+	-webkit-backdrop-filter: blur(14px);
+	font-family: var(--mono);
+	font-size: 9.5px;
+	letter-spacing: 0.9px;
+	color: var(--muted);
+}
+.twin-live-dot {
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+	background: var(--accent);
+	box-shadow: 0 0 10px var(--accent);
+}
+.twin-crosshair {
+	color: var(--accent);
+	flex-shrink: 0;
+}
+.twin-rail-title {
+	color: var(--text);
+	font-weight: 600;
+}
+.twin-rail-sep {
+	opacity: 0.45;
+}
+.twin-rail-act {
+	color: var(--accent);
+}
+
+/* === Top-Right Digital Twin Inspector & Telemetry Panel === */
+.twin-hud-panel {
+	position: absolute;
+	top: 86px;
+	right: 24px;
+	z-index: 6;
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	padding: 6px 9px;
+	border-radius: 13px;
+	border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--line));
+	background: color-mix(in srgb, var(--surface) 82%, transparent);
+	backdrop-filter: blur(16px);
+	-webkit-backdrop-filter: blur(16px);
+	box-shadow: 0 12px 32px #00000034;
+	max-width: calc(100% - 48px);
+}
+:root[data-theme="light"] .twin-hud-panel {
+	background: color-mix(in srgb, var(--surface) 90%, transparent);
+	box-shadow: 0 10px 28px #0f382914;
+}
+.twin-hud-controls {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	white-space: nowrap;
+}
+.twin-mode-group {
+	display: inline-flex;
+	align-items: center;
+	gap: 2px;
+	padding: 2px;
+	border-radius: 8px;
+	background: color-mix(in srgb, var(--surface-alt) 80%, transparent);
+	border: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
+}
+.twin-mode-group button,
+.twin-pins-btn,
+.twin-scan-auto {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 4px;
+	padding: 4px 8px;
+	border-radius: 6px;
+	border: 1px solid transparent;
+	background: transparent;
+	color: var(--muted);
+	font-size: 11px;
+	font-weight: 500;
+	line-height: 1.1;
+	cursor: pointer;
+	transition:
+		background 0.2s,
+		color 0.2s,
+		border-color 0.2s;
+}
+.twin-mode-group button:hover,
+.twin-pins-btn:hover,
+.twin-scan-auto:hover {
+	color: var(--text);
+	background: var(--surface-alt);
+}
+.twin-mode-group button[aria-pressed="true"],
+.twin-pins-btn[aria-pressed="true"] {
+	color: var(--accent);
+	background: var(--soft);
+	border-color: color-mix(in srgb, var(--accent) 44%, var(--line));
+}
+.twin-mode-group button:focus-visible {
+	outline-offset: -1px;
+}
+.twin-scan-auto {
+	font-family: var(--mono);
+	font-size: 9.5px;
+	padding: 3px 7px;
+	color: var(--accent);
+	border-color: color-mix(in srgb, var(--accent) 36%, var(--line));
+	background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+.twin-divider {
+	width: 1px;
+	height: 16px;
+	background: var(--line);
+	flex-shrink: 0;
+}
+.twin-scan-wrap {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	font-size: 10.5px;
+	color: var(--muted);
+	padding: 0 2px;
+}
+.twin-scan-wrap input[type="range"] {
+	width: 76px;
+	height: 4px;
+	accent-color: var(--accent);
+	cursor: pointer;
+	margin: 0;
+}
+.twin-scan-wrap em {
+	font-style: normal;
+	font-family: var(--mono);
+	font-size: 10px;
+	color: var(--accent);
+	min-width: 30px;
+	text-align: right;
+}
+.twin-telemetry-rail {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	padding-top: 5px;
+	border-top: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+	font-family: var(--mono);
+	font-size: 9.5px;
+	letter-spacing: 0.4px;
+	color: var(--muted);
+	white-space: nowrap;
+}
+.twin-telemetry-rail span {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+}
+.twin-telemetry-rail i {
+	font-style: normal;
+	opacity: 0.65;
+	font-size: 8.5px;
+}
+.twin-telemetry-rail strong {
+	font-weight: 600;
+	color: var(--text);
+}
+.twin-tel-key strong {
+	color: var(--accent);
+}
+
+/* === Act 1 3D-Projected Spatial Telemetry Pins === */
+.twin-spatial-pins {
+	position: absolute;
+	inset: 0;
+	z-index: 4;
+	pointer-events: none;
+	opacity: 0;
+	visibility: hidden;
+	transition: opacity 0.28s ease;
+}
+.robot-story[data-twin-pins="true"][data-robot-story-chapter="intro"] .twin-spatial-pins {
+	visibility: visible;
+	opacity: clamp(0, calc(1 - var(--peel-mix, 0) * 3.8), 1);
+}
+.twin-pin {
+	position: absolute;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	transform: translate(-50%, -100%);
+	will-change: left, top;
+}
+.twin-pin-monitor {
+	left: var(--pin-monitor-x, 60%);
+	top: var(--pin-monitor-y, 26%);
+}
+.twin-pin-kb {
+	left: var(--pin-kb-x, 58%);
+	top: var(--pin-kb-y, 69%);
+}
+.twin-pin-bot {
+	left: var(--pin-bot-x, 81%);
+	top: var(--pin-bot-y, 48%);
+}
+.twin-pin-tag {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 5px 10px;
+	border-radius: 9px;
+	border: 1px solid color-mix(in srgb, var(--accent) 46%, var(--line));
+	background: color-mix(in srgb, var(--surface) 84%, transparent);
+	backdrop-filter: blur(14px);
+	-webkit-backdrop-filter: blur(14px);
+	box-shadow: 0 10px 26px #00000038;
+	font-family: var(--mono);
+	font-size: 9.5px;
+	white-space: nowrap;
+}
+:root[data-theme="light"] .twin-pin-tag {
+	background: color-mix(in srgb, var(--surface) 92%, transparent);
+	box-shadow: 0 8px 22px #0f382918;
+}
+.twin-pin-tag span {
+	color: var(--accent);
+	letter-spacing: 0.7px;
+	font-size: 8.5px;
+}
+.twin-pin-tag strong {
+	color: var(--text);
+	font-family: var(--sans);
+	font-size: 11px;
+	font-weight: 600;
+}
+.twin-pin-tag small {
+	color: var(--muted);
+	font-size: 9px;
+	padding-left: 5px;
+	border-left: 1px solid var(--line);
+}
+.twin-pin-stem {
+	width: 1.5px;
+	height: 20px;
+	background: linear-gradient(180deg, var(--accent), color-mix(in srgb, var(--accent) 30%, transparent));
+	position: relative;
+}
+.twin-pin-stem i {
+	position: absolute;
+	bottom: -4px;
+	left: 50%;
+	transform: translateX(-50%);
+	width: 7px;
+	height: 7px;
+	border-radius: 50%;
+	background: var(--accent);
+	box-shadow:
+		0 0 0 3px color-mix(in srgb, var(--accent) 26%, transparent),
+		0 0 12px var(--accent);
+}
+
 /* === Full-bleed WebGL Stage === */
 .workstation-showcase {
 	position: absolute;
@@ -480,8 +790,8 @@
 /* === Sleek Low-Profile Translucent HUD Dock === */
 .story-hud-toast-row {
 	position: absolute;
-	top: 88px;
-	right: 28px;
+	top: 158px;
+	right: 24px;
 	z-index: 7;
 	pointer-events: none;
 	display: flex;
@@ -634,6 +944,9 @@
 }
 
 @media (max-width: 960px) {
+	.twin-compass-rail {
+		display: none;
+	}
 	.hero-overlay .hero-copy {
 		max-width: 420px;
 	}
@@ -787,12 +1100,31 @@
 		font-size: 9px;
 		padding: 5px 11px;
 	}
+	.twin-hud-panel {
+		top: 74px;
+		right: 12px;
+		padding: 3px 4px;
+		border-radius: 10px;
+		gap: 0;
+	}
+	.twin-telemetry-rail,
+	.twin-pins-btn,
+	.twin-scan-wrap,
+	.twin-scan-auto,
+	.twin-divider,
+	.twin-spatial-pins {
+		display: none !important;
+	}
+	.twin-mode-group button {
+		padding: 4px 7px;
+		font-size: 10px;
+	}
 	.story-hud-toast-row {
-		top: 76px;
-		left: 50%;
-		right: auto;
-		transform: translateX(-50%);
-		justify-content: center;
+		top: 112px;
+		right: 12px;
+		left: auto;
+		transform: none;
+		justify-content: flex-end;
 	}
 	.story-hud-feedback {
 		font-size: 10px;

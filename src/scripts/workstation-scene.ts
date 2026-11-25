@@ -4,13 +4,16 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 import type { TechStackItem } from "../data/personal";
 import type { Project } from "../data/projects";
 import { createHologramStage } from "./hologram-stage";
-import { createRobotRig } from "./robot-rig";
+import { createRobotRig, type TwinViewMode } from "./robot-rig";
 import { selectWorkstation, WORKSTATION_SELECTION_EVENT } from "./tech-selection";
 import {
 	greetWorkstation,
 	openWorkstationScreen,
 	ROBOT_COMMAND_EVENT,
 } from "./workstation-actions";
+
+export const TWIN_MODE_EVENT = "workstation:twin-mode";
+export const TWIN_SCAN_EVENT = "workstation:twin-scan";
 
 interface WorkstationOptions {
 	name: string;
@@ -20,7 +23,63 @@ interface WorkstationOptions {
 	projects: Project[];
 }
 
-/** Geometry, textures and shaders are local; optional same-origin logos enhance the text fallback. */
+interface KeycapEntry {
+	mesh: THREE.Mesh;
+	baseY: number;
+	solidMaterial: THREE.Material;
+	heat: number;
+	label: string;
+}
+
+const KEY_CODE_GRID: Record<string, { row: number; col: number; label: string }> = {
+	Escape: { row: 0, col: 0, label: "ESC" },
+	Digit1: { row: 0, col: 1, label: "1" },
+	Digit2: { row: 0, col: 2, label: "2" },
+	Digit3: { row: 0, col: 3, label: "3" },
+	Digit4: { row: 0, col: 4, label: "4" },
+	Digit5: { row: 0, col: 5, label: "5" },
+	Digit6: { row: 0, col: 6, label: "6" },
+	Digit7: { row: 0, col: 7, label: "7" },
+	Digit8: { row: 0, col: 8, label: "8" },
+	Digit9: { row: 0, col: 9, label: "9" },
+	Digit0: { row: 0, col: 10, label: "0" },
+	Backspace: { row: 0, col: 11, label: "BS" },
+	KeyQ: { row: 0, col: 1, label: "Q" },
+	KeyW: { row: 0, col: 2, label: "W" },
+	KeyE: { row: 0, col: 3, label: "E" },
+	KeyR: { row: 0, col: 4, label: "R" },
+	KeyT: { row: 0, col: 5, label: "T" },
+	KeyY: { row: 0, col: 6, label: "Y" },
+	KeyU: { row: 0, col: 7, label: "U" },
+	KeyI: { row: 0, col: 8, label: "I" },
+	KeyO: { row: 0, col: 9, label: "O" },
+	KeyP: { row: 0, col: 10, label: "P" },
+	KeyA: { row: 1, col: 1, label: "A" },
+	KeyS: { row: 1, col: 2, label: "S" },
+	KeyD: { row: 1, col: 3, label: "D" },
+	KeyF: { row: 1, col: 4, label: "F" },
+	KeyG: { row: 1, col: 5, label: "G" },
+	KeyH: { row: 1, col: 6, label: "H" },
+	KeyJ: { row: 1, col: 7, label: "J" },
+	KeyK: { row: 1, col: 8, label: "K" },
+	KeyL: { row: 1, col: 9, label: "L" },
+	Semicolon: { row: 1, col: 10, label: ";" },
+	Enter: { row: 1, col: 11, label: "ENT" },
+	ShiftLeft: { row: 2, col: 0, label: "SHF" },
+	KeyZ: { row: 2, col: 1, label: "Z" },
+	KeyX: { row: 2, col: 2, label: "X" },
+	KeyC: { row: 2, col: 3, label: "C" },
+	KeyV: { row: 2, col: 4, label: "V" },
+	KeyB: { row: 2, col: 5, label: "B" },
+	KeyN: { row: 2, col: 6, label: "N" },
+	KeyM: { row: 2, col: 7, label: "M" },
+	Comma: { row: 2, col: 8, label: "," },
+	Period: { row: 2, col: 9, label: "." },
+	Slash: { row: 2, col: 10, label: "/" },
+	ShiftRight: { row: 2, col: 11, label: "SHF" },
+};
+
+/** Geometry, textures and shaders are local; mirrors real keyboard, local time, camera telemetry and twin/X-ray views. */
 export function createWorkstation(host: HTMLElement, options: WorkstationOptions): () => void {
 	const canvas = host.querySelector<HTMLCanvasElement>(".workstation-canvas");
 	const storyRoot = host.closest<HTMLElement>("[data-robot-story]");
@@ -96,16 +155,81 @@ export function createWorkstation(host: HTMLElement, options: WorkstationOptions
 	});
 	materials.add(violetGlow);
 
+	// Digital Twin materials for workstation blueprint & X-Ray view modes
+	const workstationTwinMat = new THREE.MeshStandardMaterial({
+		color: 0x13383c,
+		emissive: 0x1e665c,
+		emissiveIntensity: 0.32,
+		roughness: 0.25,
+		metalness: 0.35,
+		transparent: true,
+		opacity: 0.32,
+		depthWrite: false,
+	});
+	const workstationXrayMat = new THREE.MeshStandardMaterial({
+		color: 0x1a535a,
+		emissive: 0x4adcb8,
+		emissiveIntensity: 0.22,
+		roughness: 0.15,
+		metalness: 0.1,
+		transparent: true,
+		opacity: 0.15,
+		depthWrite: false,
+	});
+	const deskWireMat = new THREE.LineBasicMaterial({
+		color: 0x7ef7cc,
+		transparent: true,
+		opacity: 0.52,
+		depthWrite: false,
+	});
+	const keyActiveMat = new THREE.MeshStandardMaterial({
+		color: 0xb8ffe2,
+		emissive: 0x62f7c1,
+		emissiveIntensity: 2.0,
+		roughness: 0.2,
+	});
+	materials.add(workstationTwinMat);
+	materials.add(workstationXrayMat);
+	materials.add(deskWireMat);
+	materials.add(keyActiveMat);
+
+	const workstationParts: {
+		mesh: THREE.Mesh;
+		solidMaterial: THREE.Material;
+		castShadow: boolean;
+		canSwap: boolean;
+	}[] = [];
+	const workstationWireframes: THREE.LineSegments[] = [];
+
 	const mesh = (
 		geometry: THREE.BufferGeometry,
 		surface: THREE.Material,
 		parent: THREE.Object3D,
+		opts: { trackTwin?: boolean; wireframe?: boolean } = {},
 	) => {
 		geometries.add(geometry);
 		const result = new THREE.Mesh(geometry, surface);
 		result.castShadow = true;
 		result.receiveShadow = true;
 		parent.add(result);
+		if (opts.trackTwin !== false) {
+			workstationParts.push({
+				mesh: result,
+				solidMaterial: surface,
+				castShadow: true,
+				canSwap: surface !== glow && surface !== violetGlow,
+			});
+		}
+		if (opts.wireframe) {
+			const edgeGeo = new THREE.EdgesGeometry(geometry, 26);
+			geometries.add(edgeGeo);
+			const lines = new THREE.LineSegments(edgeGeo, deskWireMat);
+			lines.scale.setScalar(1.004);
+			lines.userData.ignorePicking = true;
+			lines.visible = false;
+			result.add(lines);
+			workstationWireframes.push(lines);
+		}
 		return result;
 	};
 	const box = (
@@ -116,8 +240,14 @@ export function createWorkstation(host: HTMLElement, options: WorkstationOptions
 		surface: THREE.Material,
 		parent: THREE.Object3D,
 		position: [number, number, number],
+		opts?: { trackTwin?: boolean; wireframe?: boolean },
 	) => {
-		const result = mesh(new RoundedBoxGeometry(width, height, depth, 3, radius), surface, parent);
+		const result = mesh(
+			new RoundedBoxGeometry(width, height, depth, 3, radius),
+			surface,
+			parent,
+			opts,
+		);
 		result.position.set(...position);
 		return result;
 	};
@@ -174,6 +304,10 @@ export function createWorkstation(host: HTMLElement, options: WorkstationOptions
 			options.techStack[0];
 		let selectedProject: Project | undefined;
 		let acknowledgement = 0;
+		let lastSyncedKey = "";
+		let lastSyncedKeyAt = 0;
+		let twinMode: TwinViewMode = "solid";
+
 		const projectImages = new Map<
 			string,
 			{ image: HTMLImageElement; state: "loading" | "ready" | "error" }
@@ -187,9 +321,9 @@ export function createWorkstation(host: HTMLElement, options: WorkstationOptions
 		assembly.rotation.y = -0.13;
 		scene.add(assembly);
 
-		box(5.3, 0.28, 3.5, 0.22, graphite, assembly, [0, -0.19, 0]);
+		box(5.3, 0.28, 3.5, 0.22, graphite, assembly, [0, -0.19, 0], { wireframe: true });
 		box(5.17, 0.055, 3.38, 0.2, mint, assembly, [0, -0.025, 0]);
-		box(5.05, 0.1, 3.28, 0.18, darkRubber, assembly, [0, 0.04, 0]);
+		box(5.05, 0.1, 3.28, 0.18, darkRubber, assembly, [0, 0.04, 0], { wireframe: true });
 		const frontBadge = box(0.68, 0.13, 0.055, 0.035, lavender, assembly, [-1.7, -0.19, 1.75]);
 		frontBadge.rotation.z = 0.02;
 		for (const x of [-2.05, 2.05])
@@ -202,24 +336,80 @@ export function createWorkstation(host: HTMLElement, options: WorkstationOptions
 		for (const x of [-2.32, 2.32])
 			for (const z of [-1.38, 1.38]) cylinder(0.045, 0.012, keyDark, assembly, [x, 0.1, z]);
 
+		// Internal glowing circuit board revealed inside floating desk in TWIN / X-RAY modes!
+		const circuitCanvas = textureCanvas(512, 320);
+		const drawCircuitBoard = (light: boolean) => {
+			const c = circuitCanvas.ctx;
+			c.clearRect(0, 0, 512, 320);
+			c.strokeStyle = light ? "#0e8e6699" : "#6ff7cb88";
+			c.lineWidth = 2;
+			for (let x = 24; x < 512; x += 32) {
+				c.beginPath();
+				c.moveTo(x, 16);
+				c.lineTo(x, 304);
+				c.stroke();
+			}
+			for (let y = 24; y < 320; y += 32) {
+				c.beginPath();
+				c.moveTo(16, y);
+				c.lineTo(496, y);
+				c.stroke();
+			}
+			c.strokeStyle = light ? "#6e59b5cc" : "#b9a4e6cc";
+			c.lineWidth = 3;
+			c.strokeRect(184, 96, 144, 128);
+			c.fillStyle = light ? "#12a577aa" : "#8bf6c9aa";
+			for (const [cx, cy] of [
+				[88, 88],
+				[424, 88],
+				[88, 232],
+				[424, 232],
+				[256, 160],
+			]) {
+				c.beginPath();
+				c.arc(cx, cy, 8, 0, Math.PI * 2);
+				c.fill();
+			}
+			circuitCanvas.texture.needsUpdate = true;
+		};
+		drawCircuitBoard(false);
+		const deskCircuitMat = new THREE.MeshBasicMaterial({
+			map: circuitCanvas.texture,
+			transparent: true,
+			opacity: 0.72,
+			depthWrite: false,
+			toneMapped: false,
+		});
+		materials.add(deskCircuitMat);
+		const deskCircuit = mesh(new THREE.PlaneGeometry(4.65, 2.9), deskCircuitMat, assembly, {
+			trackTwin: false,
+		});
+		deskCircuit.rotation.x = -Math.PI / 2;
+		deskCircuit.position.set(0, -0.08, 0);
+		deskCircuit.castShadow = false;
+		deskCircuit.visible = false;
+		deskCircuit.userData.ignorePicking = true;
+
 		// Sculpted monitor
 		const monitor = new THREE.Group();
 		monitor.position.set(-0.65, 0, -0.55);
 		assembly.add(monitor);
-		box(1.2, 0.1, 0.83, 0.09, shell, monitor, [0, 0.15, 0.12]);
+		box(1.2, 0.1, 0.83, 0.09, shell, monitor, [0, 0.15, 0.12], { wireframe: true });
 		box(0.39, 0.62, 0.24, 0.07, shell, monitor, [0, 0.48, -0.13]);
 		box(0.48, 0.15, 0.27, 0.06, mint, monitor, [0, 0.68, -0.1]);
 		const display = new THREE.Group();
 		display.position.set(0, 1.69, 0);
 		display.rotation.x = -0.075;
 		monitor.add(display);
-		box(2.94, 2.03, 0.49, 0.16, shell, display, [0, 0, 0]);
+		box(2.94, 2.03, 0.49, 0.16, shell, display, [0, 0, 0], { wireframe: true });
 		box(2.71, 1.73, 0.055, 0.13, graphite, display, [0, 0.07, 0.263]);
 		box(2.58, 1.58, 0.027, 0.1, darkRubber, display, [0, 0.09, 0.303]);
 		const screen = textureCanvas(1024, 640);
 		const screenMaterial = new THREE.MeshBasicMaterial({ map: screen.texture, toneMapped: false });
 		materials.add(screenMaterial);
-		const screenMesh = mesh(new THREE.PlaneGeometry(2.47, 1.47), screenMaterial, display);
+		const screenMesh = mesh(new THREE.PlaneGeometry(2.47, 1.47), screenMaterial, display, {
+			trackTwin: false,
+		});
 		screenMesh.position.set(0, 0.09, 0.322);
 		screenMesh.castShadow = false;
 		pickTargets.set(screenMesh, { kind: "screen" });
@@ -280,7 +470,10 @@ export function createWorkstation(host: HTMLElement, options: WorkstationOptions
 			}
 			ctx.font = "20px monospace";
 			ctx.fillStyle = "#c5d7d2";
-			ctx.fillText(`${options.name.toLowerCase()}@personal-space`, 155, 60);
+			ctx.fillText(`${options.name.toLowerCase()}@digital-twin`, 155, 60);
+			ctx.fillStyle = "#8bf6c9";
+			ctx.fillText(`MODE:${twinMode.toUpperCase()}`, 790, 60);
+
 			ctx.fillStyle = selectedTech?.color || "#94facb";
 			ctx.font = "25px monospace";
 			ctx.fillText("HELLO, WORLD_", 62, 146);
@@ -311,9 +504,19 @@ export function createWorkstation(host: HTMLElement, options: WorkstationOptions
 			ctx.fillStyle = "#c8dcd2";
 			ctx.font = "27px sans-serif";
 			ctx.fillText(selectedTech?.description || "STAY CURIOUS. KEEP BUILDING.", 86, 523, 810);
-			ctx.fillStyle = "#93b2a7";
+
+			// Live physical-keyboard mirror footer line!
+			const recentKey = lastSyncedKey && performance.now() - lastSyncedKeyAt < 5000;
+			ctx.fillStyle = recentKey ? "#8bf6c9" : "#93b2a7";
 			ctx.font = "18px monospace";
-			ctx.fillText(`CREATE SOMETHING THAT MATTERS. / ${options.count} NOTES`, 62, 600, 820);
+			ctx.fillText(
+				recentKey
+					? `TWIN KEY_SYNC // [${lastSyncedKey}] DETECTED ON DESK`
+					: `CREATE SOMETHING THAT MATTERS. / ${options.count} NOTES`,
+				62,
+				600,
+				840,
+			);
 			if (Math.sin(time * 2.6) > -0.3) {
 				ctx.fillStyle = selectedTech?.color || "#8cf6c8";
 				ctx.fillRect(931, 580, 12, 23);
@@ -331,29 +534,121 @@ export function createWorkstation(host: HTMLElement, options: WorkstationOptions
 		for (let i = 0; i < 8; i++)
 			box(0.045, 0.42, 0.015, 0.012, keyDark, display, [-0.7 + i * 0.2, 0, -0.252]);
 
-		// Keyboard & mouse
+		// === Interactive Real-Time Mirrored Mechanical Keyboard ===
 		const keyboard = new THREE.Group();
-		keyboard.position.set(-0.6, 0.17, 1);
+		keyboard.position.set(-0.48, 0.17, 1.0);
 		keyboard.rotation.y = 0.035;
 		assembly.add(keyboard);
-		box(2.58, 0.15, 0.91, 0.09, shell, keyboard, [0, 0, 0]);
+		box(2.58, 0.15, 0.91, 0.09, shell, keyboard, [0, 0, 0], { wireframe: true });
 		box(2.43, 0.035, 0.8, 0.055, graphite, keyboard, [0, 0.092, 0]);
+
 		const keyGeometry = new RoundedBoxGeometry(0.165, 0.095, 0.15, 2, 0.026);
 		geometries.add(keyGeometry);
-		for (let row = 0; row < 3; row++)
+
+		const allKeycaps: KeycapEntry[] = [];
+		const gridKeycaps: KeycapEntry[][] = [[], [], []];
+		for (let row = 0; row < 3; row++) {
 			for (let column = 0; column < 12; column++) {
 				const surface = row === 0 && column === 0 ? lavender : column > 9 ? mint : cream;
 				const key = mesh(keyGeometry, surface, keyboard);
 				key.position.set(-1.08 + column * 0.195, 0.15, -0.27 + row * 0.2);
+				const entry: KeycapEntry = {
+					mesh: key,
+					baseY: 0.15,
+					solidMaterial: surface,
+					heat: 0,
+					label: `R${row}C${column}`,
+				};
+				gridKeycaps[row].push(entry);
+				allKeycaps.push(entry);
 			}
-		for (const x of [-1.08, -0.88, -0.68, 0.68, 0.88, 1.08])
-			box(0.165, 0.095, 0.14, 0.025, keyDark, keyboard, [x, 0.15, 0.33]);
-		box(1.04, 0.095, 0.14, 0.025, mint, keyboard, [0, 0.15, 0.33]);
-		const mouse = box(0.4, 0.2, 0.64, 0.15, lavender, assembly, [1.16, 0.22, 1.1]);
-		mouse.rotation.y = -0.15;
-		box(0.03, 0.02, 0.13, 0.01, darkRubber, assembly, [1.16, 0.33, 0.98]);
+		}
+		for (const x of [-1.08, -0.88, -0.68, 0.68, 0.88, 1.08]) {
+			const modKey = box(0.165, 0.095, 0.14, 0.025, keyDark, keyboard, [x, 0.15, 0.33]);
+			allKeycaps.push({
+				mesh: modKey,
+				baseY: 0.15,
+				solidMaterial: keyDark,
+				heat: 0,
+				label: "MOD",
+			});
+		}
+		const spacebarMesh = box(1.04, 0.095, 0.14, 0.025, mint, keyboard, [0, 0.15, 0.33]);
+		const spacebarEntry: KeycapEntry = {
+			mesh: spacebarMesh,
+			baseY: 0.15,
+			solidMaterial: mint,
+			heat: 0,
+			label: "SPACE",
+		};
+		allKeycaps.push(spacebarEntry);
 
-		// Desk levitation pad (robot perches here in Act 1)
+		const mouse = box(0.4, 0.2, 0.64, 0.15, lavender, assembly, [1.22, 0.22, 1.08], {
+			wireframe: true,
+		});
+		mouse.rotation.y = -0.15;
+		box(0.03, 0.02, 0.13, 0.01, darkRubber, assembly, [1.22, 0.33, 0.96]);
+
+		// === Miniature 3D Desk Smart LED Clock (Real Local Time Digital Twin!) ===
+		const deskClock = new THREE.Group();
+		deskClock.position.set(-2.12, 0.25, 0.92);
+		deskClock.rotation.y = 0.42;
+		assembly.add(deskClock);
+		box(0.76, 0.38, 0.24, 0.08, graphite, deskClock, [0, 0, 0], { wireframe: true });
+		box(0.66, 0.29, 0.04, 0.04, darkRubber, deskClock, [0, 0, 0.11]);
+		box(0.54, 0.03, 0.12, 0.012, mint, deskClock, [0, 0.195, -0.01]);
+
+		const clockCanvas = textureCanvas(256, 128);
+		const clockScreenMat = new THREE.MeshBasicMaterial({
+			map: clockCanvas.texture,
+			toneMapped: false,
+		});
+		materials.add(clockScreenMat);
+		const clockFace = mesh(new THREE.PlaneGeometry(0.6, 0.24), clockScreenMat, deskClock, {
+			trackTwin: false,
+		});
+		clockFace.position.set(0, 0, 0.134);
+		clockFace.castShadow = false;
+
+		let lastClockSecond = "";
+		const clockHudEl = (storyRoot || document).querySelector<HTMLElement>("[data-twin-clock]");
+		const pinClockEl = (storyRoot || document).querySelector<HTMLElement>("[data-pin-clock]");
+		const updateRealClock = () => {
+			const now = new Date();
+			const hh = String(now.getHours()).padStart(2, "0");
+			const mm = String(now.getMinutes()).padStart(2, "0");
+			const ss = String(now.getSeconds()).padStart(2, "0");
+			const timeStr = `${hh}:${mm}:${ss}`;
+			if (timeStr === lastClockSecond) return;
+			lastClockSecond = timeStr;
+
+			if (clockHudEl) clockHudEl.textContent = timeStr;
+			if (pinClockEl) pinClockEl.textContent = `${hh}:${mm}`;
+
+			const c = clockCanvas.ctx;
+			c.fillStyle = "#081418";
+			c.fillRect(0, 0, 256, 128);
+			c.strokeStyle = "#8bf6c955";
+			c.lineWidth = 3;
+			c.strokeRect(4, 4, 248, 120);
+			c.fillStyle = "#76988d";
+			c.font = "600 18px monospace";
+			c.textAlign = "left";
+			const days = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
+			c.fillText(`LOCAL · ${days[now.getDay()]}`, 18, 30);
+			c.fillStyle = "#8bf6c9";
+			c.beginPath();
+			c.arc(232, 23, 5, 0, Math.PI * 2);
+			c.fill();
+			c.font = "700 46px monospace";
+			c.textAlign = "center";
+			c.fillStyle = "#d9fff0";
+			c.fillText(timeStr, 128, 92);
+			clockCanvas.texture.needsUpdate = true;
+		};
+		updateRealClock();
+
+		// Desk levitation pad
 		const deskPadPos = new THREE.Vector3(1.74, 0.26, -0.12);
 		cylinder(0.58, 0.07, graphite, assembly, [1.74, 0.14, -0.12]);
 		const levitation = mesh(new THREE.TorusGeometry(0.45, 0.022, 8, 56), glow, assembly);
@@ -439,7 +734,9 @@ export function createWorkstation(host: HTMLElement, options: WorkstationOptions
 				toneMapped: false,
 			});
 			materials.add(badgeMaterial);
-			const face = mesh(new THREE.PlaneGeometry(0.61, 0.46), badgeMaterial, badge);
+			const face = mesh(new THREE.PlaneGeometry(0.61, 0.46), badgeMaterial, badge, {
+				trackTwin: false,
+			});
 			face.position.z = 0.06;
 			face.castShadow = false;
 			badges.push(badge);
@@ -460,18 +757,22 @@ export function createWorkstation(host: HTMLElement, options: WorkstationOptions
 			opacity: 0.8,
 		});
 		materials.add(shadowMaterial);
-		const shadow = mesh(new THREE.PlaneGeometry(8.6, 6.5), shadowMaterial, assembly);
+		const shadow = mesh(new THREE.PlaneGeometry(8.6, 6.5), shadowMaterial, assembly, {
+			trackTwin: false,
+		});
 		shadow.rotation.x = -Math.PI / 2;
 		shadow.position.y = -0.75;
 		shadow.castShadow = false;
 		const shadowReceiverMaterial = new THREE.ShadowMaterial({ opacity: 0.17 });
 		materials.add(shadowReceiverMaterial);
-		const shadowReceiver = mesh(new THREE.PlaneGeometry(18, 18), shadowReceiverMaterial, scene);
+		const shadowReceiver = mesh(new THREE.PlaneGeometry(18, 18), shadowReceiverMaterial, scene, {
+			trackTwin: false,
+		});
 		shadowReceiver.rotation.x = -Math.PI / 2;
 		shadowReceiver.position.y = -0.72;
 		shadowReceiver.castShadow = false;
 
-		// === Hero Robot & Act 2/3 Circular Hologram Pedestal Stage ===
+		// === Chibi Robot & Act 2/3 Circular Hologram Pedestal Stage ===
 		const robotRig = createRobotRig(
 			host,
 			{ geometries, materials, textures },
@@ -526,7 +827,20 @@ export function createWorkstation(host: HTMLElement, options: WorkstationOptions
 		let lastScreen = -1;
 		let frameCount = 0;
 
-		// Scroll narrative + parallax + user drag camera state
+		// Real telemetry HUD elements (updated calmly, never spamming layout)
+		const yawHudEl = (storyRoot || document).querySelector<HTMLElement>("[data-twin-yaw]");
+		const pitchHudEl = (storyRoot || document).querySelector<HTMLElement>("[data-twin-pitch]");
+		const fpsHudEl = (storyRoot || document).querySelector<HTMLElement>("[data-twin-fps]");
+		const keyHudEl = (storyRoot || document).querySelector<HTMLElement>("[data-twin-key]");
+		const scanSlider = (storyRoot || document).querySelector<HTMLInputElement>("[data-twin-scan-slider]");
+		const scanReadout = (storyRoot || document).querySelector<HTMLElement>("[data-twin-scan-readout]");
+		const pinMonitorText = (storyRoot || document).querySelector<HTMLElement>("[data-pin-monitor-value]");
+		const pinKeyText = (storyRoot || document).querySelector<HTMLElement>("[data-pin-key-value]");
+
+		let fpsFrames = 0;
+		let fpsLastMark = performance.now();
+		let lastTelemetryPush = 0;
+
 		let storyProgress = THREE.MathUtils.clamp(Number(host.dataset.robotStoryProgress) || 0, 0, 1);
 		let parallaxX = 0;
 		let parallaxY = 0;
@@ -550,12 +864,36 @@ export function createWorkstation(host: HTMLElement, options: WorkstationOptions
 		const dragOffset = new THREE.Vector3();
 		const dragSpherical = new THREE.Spherical();
 		const projVec = new THREE.Vector3();
+		const pinMonitorWorld = new THREE.Vector3();
+		const pinKbWorld = new THREE.Vector3();
+		const pinBotWorld = new THREE.Vector3();
+
+		const applyTwinMode = (nextMode: TwinViewMode) => {
+			twinMode = nextMode;
+			host.dataset.twinMode = nextMode;
+			if (storyRoot) storyRoot.dataset.twinMode = nextMode;
+			robotRig.setTwinMode(nextMode);
+
+			const isSolid = nextMode === "solid";
+			const swapMat = nextMode === "xray" ? workstationXrayMat : workstationTwinMat;
+			for (const item of workstationParts) {
+				if (!item.canSwap) continue;
+				item.mesh.material = isSolid ? item.solidMaterial : swapMat;
+				item.mesh.castShadow = isSolid && item.castShadow;
+			}
+			for (const wire of workstationWireframes) wire.visible = !isSolid;
+			deskCircuit.visible = !isSolid;
+			drawScreen(elapsed);
+		};
 
 		const computeChoreography = (p: number) => {
 			const peelMix = THREE.MathUtils.smoothstep(p, 0.04, 0.28);
 			const transfer = THREE.MathUtils.smoothstep(p, 0.09, 0.34);
-			const scan = THREE.MathUtils.smoothstep(p, 0.3, 0.86);
-			return { peelMix, transfer, scan };
+			const scrollScan = THREE.MathUtils.smoothstep(p, 0.3, 0.86);
+			const manual = host.dataset.twinScanManual === "true";
+			const manualVal = THREE.MathUtils.clamp(Number(host.dataset.twinScanValue) || 0, 0, 100) / 100;
+			const scan = manual ? manualVal : scrollScan;
+			return { peelMix, transfer, scan, manual };
 		};
 
 		const syncCameraFromChoreography = (transfer: number, scan: number, applyControls = true) => {
@@ -609,18 +947,52 @@ export function createWorkstation(host: HTMLElement, options: WorkstationOptions
 			storyRoot.style.setProperty("--stage-mix", transfer.toFixed(4));
 			storyRoot.style.setProperty("--scan-progress", scan.toFixed(4));
 
-			const anchors = robotRig.getAnchorWorldPositions();
-			const writeAnchor = (name: string, worldPos: THREE.Vector3) => {
-				projVec.copy(worldPos).project(camera);
-				const xPct = THREE.MathUtils.clamp((projVec.x * 0.5 + 0.5) * 100, 14, 86);
-				const yPct = THREE.MathUtils.clamp((-projVec.y * 0.5 + 0.5) * 100, 16, 82);
-				storyRoot.style.setProperty(`--anchor-${name}-x`, `${xPct.toFixed(2)}%`);
-				storyRoot.style.setProperty(`--anchor-${name}-y`, `${yPct.toFixed(2)}%`);
-			};
 			camera.updateMatrixWorld();
-			writeAnchor("head", anchors.head);
-			writeAnchor("torso", anchors.torso);
-			writeAnchor("arm", anchors.arm);
+			const writeVar = (prefix: string, worldPos: THREE.Vector3, minX = 14, maxX = 86) => {
+				projVec.copy(worldPos).project(camera);
+				const xPct = THREE.MathUtils.clamp((projVec.x * 0.5 + 0.5) * 100, minX, maxX);
+				const yPct = THREE.MathUtils.clamp((-projVec.y * 0.5 + 0.5) * 100, 16, 82);
+				storyRoot.style.setProperty(`--${prefix}-x`, `${xPct.toFixed(2)}%`);
+				storyRoot.style.setProperty(`--${prefix}-y`, `${yPct.toFixed(2)}%`);
+			};
+
+			const anchors = robotRig.getAnchorWorldPositions();
+			writeVar("anchor-head", anchors.head);
+			writeVar("anchor-torso", anchors.torso);
+			writeVar("anchor-arm", anchors.arm);
+
+			// Project Act 1 Spatial Telemetry Pins when visible
+			if (storyRoot.dataset.twinPins === "true" && assembly.visible) {
+				assembly.updateWorldMatrix(true, false);
+				pinMonitorWorld.set(-0.7, 2.78, -0.45).applyMatrix4(assembly.matrixWorld);
+				pinKbWorld.set(-0.55, 0.42, 1.48).applyMatrix4(assembly.matrixWorld);
+				pinBotWorld.set(2.1, 1.55, -0.1).applyMatrix4(assembly.matrixWorld);
+				writeVar("pin-monitor", pinMonitorWorld, 24, 88);
+				writeVar("pin-kb", pinKbWorld, 24, 88);
+				writeVar("pin-bot", pinBotWorld, 24, 90);
+			}
+		};
+
+		const updateTelemetryHud = (now: number, scan: number, manual: boolean) => {
+			if (now - lastTelemetryPush < 160) return;
+			lastTelemetryPush = now;
+			updateRealClock();
+
+			dragOffset.copy(camera.position).sub(controls.target);
+			dragSpherical.setFromVector3(dragOffset);
+			const yawDeg = Math.round(THREE.MathUtils.radToDeg(dragSpherical.theta));
+			const pitchDeg = Math.round(THREE.MathUtils.radToDeg(dragSpherical.phi));
+			if (yawHudEl) {
+				const yawSign = yawDeg >= 0 ? "+" : "-";
+				yawHudEl.textContent = `${yawSign}${String(Math.abs(yawDeg)).padStart(3, "0")}°`;
+			}
+			if (pitchHudEl) pitchHudEl.textContent = `${String(Math.abs(pitchDeg)).padStart(3, "0")}°`;
+
+			const pct = Math.round(scan * 100);
+			if (scanReadout) scanReadout.textContent = `${String(pct).padStart(3, "0")}%`;
+			if (scanSlider && !manual && document.activeElement !== scanSlider) {
+				scanSlider.value = String(pct);
+			}
 		};
 
 		const evaluateScene = (delta: number, time: number, isPlaying: boolean) => {
@@ -639,9 +1011,8 @@ export function createWorkstation(host: HTMLElement, options: WorkstationOptions
 				);
 			}
 
-			const { peelMix, transfer, scan } = computeChoreography(storyProgress);
+			const { peelMix, transfer, scan, manual } = computeChoreography(storyProgress);
 
-			// Smoothly clear manual orbit offset while traversing between Act 1 and Act 2
 			if (Math.abs(transfer - lastTransfer) > 0.0005 && !isDragging) {
 				const settle = Math.min(1, delta * 4.5);
 				userAzimuth = THREE.MathUtils.lerp(userAzimuth, 0, settle);
@@ -649,7 +1020,6 @@ export function createWorkstation(host: HTMLElement, options: WorkstationOptions
 			}
 			lastTransfer = transfer;
 
-			// Damped pointer parallax
 			const pDamp = delta > 0 ? 1 - Math.exp(-delta * 5.5) : 1;
 			parallaxX = THREE.MathUtils.lerp(
 				parallaxX,
@@ -662,21 +1032,36 @@ export function createWorkstation(host: HTMLElement, options: WorkstationOptions
 				pDamp,
 			);
 
+			// Animate live physical-keyboard mirrored keycaps smoothly
+			for (const k of allKeycaps) {
+				if (k.heat > 0) {
+					k.heat = Math.max(0, k.heat - delta * 3.8);
+					k.mesh.position.y = k.baseY - k.heat * 0.048;
+					const targetMat =
+						k.heat > 0.08
+							? keyActiveMat
+							: twinMode === "solid"
+								? k.solidMaterial
+								: twinMode === "xray"
+									? workstationXrayMat
+									: workstationTwinMat;
+					if (k.mesh.material !== targetMat) k.mesh.material = targetMat;
+				}
+			}
+
 			// Act 1 Workstation idle + peel-away motion
 			const idleY = Math.sin(time * 1.2) * (calm ? 0.04 : 0.09);
 			const idleRotY = -0.13 + Math.sin(time * 0.43) * (calm ? 0.04 : 0.1);
 			assembly.visible = peelMix < 0.99;
-			assembly.position.set(
-				-peelMix * 0.6,
-				idleY + peelMix * 2.9,
-				-peelMix * 4.6,
-			);
+			assembly.position.set(-peelMix * 0.6, idleY + peelMix * 2.9, -peelMix * 4.6);
 			assembly.rotation.y = idleRotY - peelMix * 0.35;
 			assembly.scale.setScalar(1 - peelMix * 0.42);
 			shadowMaterial.opacity =
-				(document.documentElement.dataset.theme === "light" ? 0.55 : 0.8) * (1 - peelMix);
+				(document.documentElement.dataset.theme === "light" ? 0.55 : 0.8) *
+				(1 - peelMix) *
+				(twinMode === "solid" ? 1 : 0.35);
 
-			// Robot glides from workstation pad -> center pedestal with a graceful arc
+			// Robot glides from workstation pad -> center pedestal
 			assembly.updateWorldMatrix(true, false);
 			deskRobotWorld.copy(deskPadPos).applyMatrix4(assembly.matrixWorld);
 			const hopArc = Math.sin(transfer * Math.PI) * 0.52;
@@ -685,15 +1070,12 @@ export function createWorkstation(host: HTMLElement, options: WorkstationOptions
 			robot.scale.setScalar(THREE.MathUtils.lerp(0.62, 1.02, transfer));
 			robot.rotation.y = THREE.MathUtils.lerp(idleRotY - 0.14, 0, transfer);
 
-			// Update hologram pedestal stage + dual-pass scan shader on robot
 			hologramStage.update(transfer, scan, time, isPlaying);
 			robotRig.update(delta, time, isPlaying, calm, scan, transfer);
 
-			// Ambient lighting warms/brightens subtly during hologram scan
 			fillLight.intensity = 1.6 + scan * 1.3;
 			rimLight.intensity = 4.2 + transfer * 1.1;
 
-			// Act 1 accessories idle animation
 			if (assembly.visible) {
 				glow.emissiveIntensity = 1.6 + Math.sin(acknowledgement * Math.PI) * 0.65;
 				orbitNode.position.set(Math.cos(time * 0.63) * 2.58, Math.sin(time * 0.63) * 2.58, 0);
@@ -718,6 +1100,7 @@ export function createWorkstation(host: HTMLElement, options: WorkstationOptions
 
 			syncCameraFromChoreography(transfer, scan, true);
 			projectCalloutAnchors(peelMix, transfer, scan);
+			updateTelemetryHud(performance.now(), scan, manual);
 		};
 
 		const canRender = () => !disposed && !lost && !document.hidden && !pageSuspended && visible;
@@ -780,6 +1163,12 @@ export function createWorkstation(host: HTMLElement, options: WorkstationOptions
 			hologramStage.setTheme(light, accent);
 			robotRig.setTheme(light, "#8bf6c9");
 
+			if (pinMonitorText) {
+				pinMonitorText.textContent = selectedProject
+					? selectedProject.title.split(" · ")[0]
+					: selectedTech?.name || "Stack";
+			}
+
 			const techIndex = options.techStack.findIndex((tech) => tech.id === selectedTech?.id);
 			robotRig.setTechnology(
 				selectedProject ? undefined : selectedTech,
@@ -806,8 +1195,75 @@ export function createWorkstation(host: HTMLElement, options: WorkstationOptions
 			},
 			{ signal },
 		);
+		host.addEventListener(
+			TWIN_MODE_EVENT,
+			() => {
+				const next = (host.dataset.twinMode as TwinViewMode) || "solid";
+				applyTwinMode(next);
+				evaluateScene(0, elapsed, playing);
+				render();
+			},
+			{ signal },
+		);
+		host.addEventListener(
+			TWIN_SCAN_EVENT,
+			() => {
+				if (host.dataset.twinScanManual === "true" && twinMode !== "solid") {
+					applyTwinMode("solid");
+				}
+				evaluateScene(0, elapsed, playing);
+				render();
+			},
+			{ signal },
+		);
 
-		// Drag tracking so manual OrbitControls drag coexists cleanly with scroll choreography
+		// Real physical keyboard -> 3D mechanical keyboard live digital twin sync!
+		window.addEventListener(
+			"keydown",
+			(event) => {
+				if (event.ctrlKey || event.metaKey || event.altKey || !visible) return;
+				if (document.querySelector("dialog[open]")) return;
+				const target = event.target as HTMLElement | null;
+				if (
+					target &&
+					(target.tagName === "INPUT" ||
+						target.tagName === "TEXTAREA" ||
+						target.tagName === "SELECT" ||
+						target.isContentEditable)
+				)
+					return;
+
+				let entry: KeycapEntry | undefined;
+				let displayLabel = "";
+				if (event.code === "Space") {
+					entry = spacebarEntry;
+					displayLabel = "SPACE";
+				} else if (KEY_CODE_GRID[event.code]) {
+					const mapped = KEY_CODE_GRID[event.code];
+					entry = gridKeycaps[mapped.row]?.[mapped.col];
+					displayLabel = mapped.label;
+				} else if (event.key && event.key.length === 1) {
+					const hash = event.key.charCodeAt(0) % 36;
+					entry = gridKeycaps[Math.floor(hash / 12)]?.[hash % 12];
+					displayLabel = event.key.toUpperCase();
+				}
+				if (!entry) return;
+
+				entry.heat = 1;
+				entry.mesh.position.y = entry.baseY - 0.048;
+				entry.mesh.material = keyActiveMat;
+				lastSyncedKey = displayLabel;
+				lastSyncedKeyAt = performance.now();
+				host.dataset.lastTwinKey = displayLabel;
+				if (keyHudEl) keyHudEl.textContent = `[${displayLabel}]`;
+				if (pinKeyText) pinKeyText.textContent = `同步 [${displayLabel}]`;
+				robotRig.nudgeKeyboardReaction();
+				if (assembly.visible) drawScreen(elapsed);
+				if (!playing) render();
+			},
+			{ passive: true, signal },
+		);
+
 		controls.addEventListener("start", () => {
 			isDragging = true;
 			robotRig.clearAttention();
@@ -825,13 +1281,13 @@ export function createWorkstation(host: HTMLElement, options: WorkstationOptions
 		});
 		controls.addEventListener("change", () => {
 			if (isDragging) {
-				const { peelMix, transfer, scan } = computeChoreography(storyProgress);
+				const { peelMix, transfer, scan, manual } = computeChoreography(storyProgress);
 				projectCalloutAnchors(peelMix, transfer, scan);
+				updateTelemetryHud(performance.now(), scan, manual);
 				render();
 			}
 		});
 
-		// Global pointer parallax (subtle camera orbit + robot eye attention across viewport)
 		window.addEventListener(
 			"pointermove",
 			(event) => {
@@ -851,7 +1307,6 @@ export function createWorkstation(host: HTMLElement, options: WorkstationOptions
 			{ passive: true, signal },
 		);
 
-		// Raycasting over workstation + hero robot
 		const raycaster = new THREE.Raycaster();
 		const pointer = new THREE.Vector2();
 		const pick = (x: number, y: number): PickAction | undefined => {
@@ -1004,8 +1459,17 @@ export function createWorkstation(host: HTMLElement, options: WorkstationOptions
 			previous = now;
 			elapsed += delta;
 			acknowledgement = Math.max(0, acknowledgement - delta / 0.8);
+
+			fpsFrames++;
+			if (now - fpsLastMark >= 500) {
+				const measuredFps = Math.round((fpsFrames * 1000) / (now - fpsLastMark));
+				if (fpsHudEl) fpsHudEl.textContent = `${measuredFps} FPS`;
+				fpsFrames = 0;
+				fpsLastMark = now;
+			}
+
 			evaluateScene(delta, elapsed, true);
-			if (assembly.visible && elapsed - lastScreen > 0.2) {
+			if (assembly.visible && elapsed - lastScreen > 0.25) {
 				drawScreen(elapsed);
 				lastScreen = elapsed;
 			}
@@ -1015,6 +1479,8 @@ export function createWorkstation(host: HTMLElement, options: WorkstationOptions
 		const start = () => {
 			if (!frame && playing && canRender()) {
 				previous = 0;
+				fpsFrames = 0;
+				fpsLastMark = performance.now();
 				frame = requestAnimationFrame(animate);
 			}
 		};
@@ -1025,6 +1491,7 @@ export function createWorkstation(host: HTMLElement, options: WorkstationOptions
 				? '<span aria-hidden="true">Ⅱ</span><em>暂停动画</em>'
 				: '<span aria-hidden="true">▷</span><em>播放动画</em>';
 			host.dataset.scenePlaying = String(playing);
+			if (fpsHudEl && !playing) fpsHudEl.textContent = "PAUSED";
 		};
 		const resize = () => {
 			if (disposed || lost) return;
@@ -1042,6 +1509,11 @@ export function createWorkstation(host: HTMLElement, options: WorkstationOptions
 			const light = document.documentElement.dataset.theme === "light";
 			hemisphere.intensity = light ? 3.1 : 2.7;
 			renderer.toneMappingExposure = light ? 1.15 : 1.28;
+			deskWireMat.color.set(light ? 0x0d8864 : 0x7ef7cc);
+			workstationTwinMat.color.set(light ? 0xb4e3d4 : 0x13383c);
+			workstationTwinMat.emissive.set(light ? 0x0e7756 : 0x1e665c);
+			workstationXrayMat.color.set(light ? 0x14936a : 0x1a535a);
+			drawCircuitBoard(light);
 			const accent = selectedProject?.color || selectedTech?.color || "#8bf6c9";
 			hologramStage.setTheme(light, accent);
 			robotRig.setTheme(light, "#8bf6c9");
@@ -1133,7 +1605,7 @@ export function createWorkstation(host: HTMLElement, options: WorkstationOptions
 					host.dataset.sceneState = "ready";
 					pauseButton.disabled = false;
 					resetButton.disabled = false;
-					if (status) status.textContent = "拖动旋转 · 滚动触发全息扫描";
+					if (status) status.textContent = "拖动旋转 · 滚动或滑块触发剖切";
 					resize();
 					applySelection();
 					robotRig.syncCommand(playing);
@@ -1186,6 +1658,7 @@ export function createWorkstation(host: HTMLElement, options: WorkstationOptions
 
 		orbitNode.position.set(2.58, 0, 0);
 		smallNode.position.set(-2.58, 0, 0);
+		applyTwinMode((host.dataset.twinMode as TwinViewMode) || "solid");
 		resize();
 		updateTheme();
 		applySelection();
@@ -1196,7 +1669,7 @@ export function createWorkstation(host: HTMLElement, options: WorkstationOptions
 		host.dataset.sceneState = "ready";
 		pauseButton.disabled = false;
 		resetButton.disabled = false;
-		if (status) status.textContent = "拖动旋转 · 滚动触发全息扫描";
+		if (status) status.textContent = "拖动旋转 · 敲键盘可同步 3D 机械键盘";
 		start();
 		return dispose;
 	} catch (error) {
