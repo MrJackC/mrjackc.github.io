@@ -30,6 +30,10 @@ yarn.lock
 .idea
 *.iml
 
-# local QA previews and dev logs
-.trellis/workspace/*/previews/
+# local AI agent & workflow scaffolding (keep local only, do not publish to GitHub)
+.agent/
+.agents/
+.codex/
+.trellis/
+AGENTS.md
 

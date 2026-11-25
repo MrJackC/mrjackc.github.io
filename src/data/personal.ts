@@ -101,7 +101,7 @@ export const personal: PersonalConfig = {
 	interests: ["开源精神", "数字创造", "终身探索", "生活灵感"],
 	email: "",
 	github: "",
-	wechatQr: "",
+	wechatQr: "/wechat.jpg",
 	websiteQrTarget: "https://mrjackc.github.io/",
 	websiteQrIsDemo: false,
 	websites: [

@@ -1043,6 +1043,13 @@ dialog::backdrop {
 .qr-panel img {
 	border-radius: 9px;
 }
+[data-contact-panel="wechat"] img {
+	width: auto;
+	max-width: 240px;
+	height: auto;
+	max-height: 290px;
+	padding: 6px;
+}
 .email-link {
 	font-size: 13px;
 }

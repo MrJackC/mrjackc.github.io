@@ -39,6 +39,7 @@ const qr = await QRCode.toDataURL(personal.websiteQrTarget, {
 	margin: 2,
 	color: { dark: "#213c32", light: "#ffffff" },
 });
+const hasWechat = Boolean(personal.wechatQr);
 const canonical = new URL(Astro.url.pathname, Astro.site);
 ---
 
@@ -214,14 +215,27 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
 				</h2>
 				<p class="muted">让一次偶然的相遇，成为下一次交流的开始。</p>
 				<div class="contact-tabs" role="group" aria-label="联系方式">
-					<button type="button" data-contact-tab="website" aria-pressed="true">
-						网站二维码
-					</button>
-					<button type="button" data-contact-tab="wechat" aria-pressed="false">
-						微信
-					</button>
+					{hasWechat ? (
+						<>
+							<button type="button" data-contact-tab="wechat" aria-pressed="true">
+								微信
+							</button>
+							<button type="button" data-contact-tab="website" aria-pressed="false">
+								网站二维码
+							</button>
+						</>
+					) : (
+						<>
+							<button type="button" data-contact-tab="website" aria-pressed="true">
+								网站二维码
+							</button>
+							<button type="button" data-contact-tab="wechat" aria-pressed="false">
+								微信
+							</button>
+						</>
+					)}
 				</div>
-				<div data-contact-panel="website" class="qr-panel">
+				<div data-contact-panel="website" class="qr-panel" hidden={hasWechat}>
 					<img
 						src={qr}
 						alt={personal.websiteQrIsDemo ? "示例网站二维码，指向 example.com" : "个人网站二维码"}
@@ -236,12 +250,12 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
 							: "手机扫码访问，也可以长按保存图片。"}
 					</p>
 				</div>
-				<div data-contact-panel="wechat" class="qr-panel" hidden>
+				<div data-contact-panel="wechat" class="qr-panel" hidden={!hasWechat}>
 					{personal.wechatQr ? (
 						<>
-							<img src={url(personal.wechatQr)} alt="微信联系二维码" width="220" height="220" />
-							<strong>扫一扫，和我聊聊</strong>
-							<p>也可以长按保存二维码。</p>
+							<img src={url(personal.wechatQr)} alt="微信联系二维码" loading="lazy" />
+							<strong>扫一扫，加我微信聊聊</strong>
+							<p>也可以长按或右键保存二维码图片。</p>
 						</>
 					) : (
 						<div class="contact-empty">

@@ -1,8 +1,0 @@
-# Detail, architecture, picking and collections QA
-
-- Detail routes: all3 static pages, correct title/sample labels/image/choices, no fake claims or links; gallery/palette main links reach correct detail, back link correct home anchor. Large-preview dialog still works on home/details with keyboard/Escape/focus and phone. No scene bundle on detail pages.
-- Architecture: node selection via click/keyboard changes inspector; run advances finite Vue->Spring->Java->response sequence; reset/replay does not overlap, status accurate; reduced motion/static/no-JS readable and no real request issued. Frontend-only examples have truthful stages.
-- Three.js: actual coordinate raycast selects badge and updates HTML; actual monitor click opens correct project; robot click produces response. Drag >threshold must never trigger preview/selection; touch scroll must never trigger an accidental click. Keyboard HTML alternatives, paused/reduced behavior, loading/context loss/restore work.
-- Collection: real publisher/source URLs, examples indicated. Category+tag+case/trim/multitoken search, result count, reset/empty, no-JS readable links, mobile layout. Nav and palette reach route/resources with base prefixes.
-- Regression: project screen mode/async images, tech deck, global palette, contact/theme, blog search, production drafts and correct prefixes. Readable colors/zero overflow at320/390/768/1440; no page errors or broken local images.
-- Run check/lint/tests and normal-dist root/subpath builds; final root output restored. Verify new static routes have no Three.js request. Restart owned preview after builds and confirm ready moving frames. Record screenshots and sample-data limits.
