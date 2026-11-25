@@ -4,86 +4,156 @@ import { url } from "../utils/url-utils";
 import Icon from "./Icon.astro";
 import ProjectPreview from "./ProjectPreview.astro";
 import "../styles/projects.css";
+
 const allSamples = projects.every((project) => project.sample);
 const projectLink = (value: string) =>
 	value.startsWith("/") && !value.startsWith("//") ? url(value) : value;
 ---
 
-<section class="project-section" id="projects" aria-labelledby="projects-title">
+<section
+	class="project-section"
+	id="projects"
+	data-project-gallery
+	aria-labelledby="projects-title"
+>
 	<div class="project-ambient" aria-hidden="true" data-project-parallax></div>
-	<div class="section-heading" data-reveal>
-		<div>
-			<span class="eyebrow">01 — SELECTED {allSamples ? "CONCEPTS" : "WORKS"}</span>
-			<h2 id="projects-title">
-				让想法，有个形状<span class="accent">。</span>
-			</h2>
-			<p>一些关于效率、收藏与界面的探索。</p>
-		</div>
-		<span class="project-section-note">{allSamples ? "示例作品 · " : ""}持续探索中</span>
-	</div>
-	<div class="project-grid">
-		{projects.map((project, index) => (
-			<article
-				class="project-card"
-				id={`project-${project.id}`}
-				style={`--project-color: ${project.color}`}
-				data-reveal
-			>
-				<a
-					class="project-image-link"
-					href={url(project.preview)}
-					data-project-preview={project.id}
-					aria-label={`放大查看 ${project.title}`}
+
+	<div class="projects-stage-panel">
+		<header class="projects-stage-header">
+			<div class="projects-title-lockup">
+				<span class="projects-sticker" data-projects-sticker>
+					SELECTED {allSamples ? "CONCEPTS" : "WORKS"}
+				</span>
+				<h2 id="projects-title">
+					让想法，有个形状<span class="accent">。</span>
+				</h2>
+				<p class="projects-subtitle">一些关于效率、收藏与界面的探索。</p>
+			</div>
+			<span class="project-section-note">
+				{allSamples ? "03 示例概念 · 持续探索中" : `0${projects.length} 精选作品`}
+			</span>
+		</header>
+
+		<div class="projects-editorial-grid">
+			{projects.map((project, index) => (
+				<article
+					class="preview-card"
+					id={`project-${project.id}`}
+					style={`--project-color: ${project.color}`}
+					data-preview-card
+					data-cursor-kind="arrow"
 				>
-					<div class="project-image-frame">
-						<img
-							src={url(project.preview)}
-							width="1200"
-							height="750"
-							alt={`${project.title}，${project.sample ? "原创概念界面" : "项目界面"}`}
-							loading="lazy"
-						/>
+					<a
+						class="preview-card-main"
+						href={url(`/projects/${project.id}/`)}
+						data-cursor-zone
+					>
+						<div class="preview-card-media">
+							<img
+								class="preview-card-img"
+								src={url(project.preview)}
+								width="1200"
+								height="750"
+								alt={`${project.title}，${project.sample ? "原创概念界面" : "项目界面"}`}
+								loading="lazy"
+							/>
+							{project.sample && (
+								<span class="preview-corner-tab" aria-hidden="true">
+									示例概念
+								</span>
+							)}
+						</div>
+
+						<div class="preview-card-copy">
+							<div class="preview-card-title-row">
+								<h3 class="preview-card-title">{project.title}</h3>
+								<span class="preview-card-index">0{index + 1}</span>
+							</div>
+							<p class="preview-card-desc">{project.description}</p>
+						</div>
+					</a>
+
+					<div class="preview-card-bar" data-cursor-suppress>
+						<ul class="preview-mini-stack" aria-label="技术选型">
+							{project.stack.map((tech) => (
+								<li>{tech}</li>
+							))}
+						</ul>
+						<div class="preview-card-links">
+							<a
+								href={url(project.preview)}
+								data-project-preview={project.id}
+								aria-label={`放大查看 ${project.title}`}
+							>
+								<Icon name="diagonal" size={13} /> 放大预览
+							</a>
+							<button type="button" data-project-project={project.id} hidden>
+								投到 3D 屏幕 <span aria-hidden="true">↗</span>
+							</button>
+							{project.liveUrl && (
+								<a href={projectLink(project.liveUrl)} target="_blank" rel="noopener noreferrer">
+									访问 <Icon name="diagonal" size={12} />
+								</a>
+							)}
+							{project.sourceUrl && (
+								<a href={projectLink(project.sourceUrl)} target="_blank" rel="noopener noreferrer">
+									源码 <Icon name="github" size={12} />
+								</a>
+							)}
+						</div>
 					</div>
-					<span class="project-open">
-						<Icon name="diagonal" size={18} /> 放大预览
-					</span>
-				</a>
-				<div class="project-card-content">
-					<div class="project-meta">
-						<span>
-							0{index + 1} / {project.caption}
+				</article>
+			))}
+
+			{/* Signature david-hckh dashed '+' CTA card completing the 2x2 editorial grid */}
+			<article
+				class="preview-card preview-card-new"
+				data-preview-card
+				data-cursor-kind="arrow"
+			>
+				<button
+					type="button"
+					class="preview-card-main preview-new-trigger"
+					data-open-contact
+					data-cursor-zone
+					aria-label="开启下一个新想法，打开联系方式"
+				>
+					<div class="preview-card-media preview-card-media-empty">
+						<span class="preview-plus-icon" aria-hidden="true">
+							<svg viewBox="0 0 40 40" width="38" height="38" fill="none">
+								<path
+									d="M20 7v26M7 20h26"
+									stroke="currentColor"
+									stroke-width="2.2"
+									stroke-linecap="round"
+								/>
+							</svg>
 						</span>
-						{project.sample && <span class="project-sample">示例概念</span>}
+						<span class="preview-corner-tab preview-corner-tab-muted" aria-hidden="true">
+							NEXT IDEA
+						</span>
 					</div>
-					<h3>{project.title}</h3>
-					<p>{project.description}</p>
-					<ul class="project-stack" aria-label="技术选型">
-						{project.stack.map((tech) => (
-							<li>{tech}</li>
-						))}
-					</ul>
-					<div class="project-card-actions">
-						<a href={url(`/projects/${project.id}/`)} class="text-link">
-							查看作品 <Icon name="arrow" size={16} />
-						</a>
-						<button type="button" data-project-project={project.id} hidden>
-							投到 3D 屏幕 <span aria-hidden="true">↗</span>
-						</button>
-						{project.liveUrl && (
-							<a href={projectLink(project.liveUrl)} target="_blank" rel="noopener noreferrer">
-								访问网站 <Icon name="diagonal" size={14} />
-							</a>
-						)}
-						{project.sourceUrl && (
-							<a href={projectLink(project.sourceUrl)} target="_blank" rel="noopener noreferrer">
-								源码 <Icon name="github" size={14} />
-							</a>
-						)}
+
+					<div class="preview-card-copy">
+						<div class="preview-card-title-row">
+							<h3 class="preview-card-title">开启下一个想法</h3>
+							<span class="preview-card-index">0{projects.length + 1}</span>
+						</div>
+						<p class="preview-card-desc">有趣的点子、开源折腾，或只是打声招呼。</p>
 					</div>
-				</div>
+				</button>
 			</article>
-		))}
+		</div>
+
+		{/* Floating magnetic arrow cursor follower (fine mouse pointers only) */}
+		<div class="projects-cursor" data-projects-cursor data-cursor-state="hidden" aria-hidden="true">
+			<span data-projects-cursor-glyph>↗</span>
+		</div>
 	</div>
 </section>
 
 <ProjectPreview />
+
+<script>
+	import "../scripts/project-gallery";
+</script>
