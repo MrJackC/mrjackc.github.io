@@ -11,7 +11,7 @@ import { rehypeBaseUrl } from "./src/plugins/rehype-base-url.mjs";
 
 const base = process.env.BASE_PATH || "/";
 export default defineConfig({
-	site: process.env.SITE_URL || "https://example.com/",
+	site: process.env.SITE_URL || "https://mrjackc.github.io/",
 	base,
 	trailingSlash: "always",
 	devToolbar: { enabled: false },

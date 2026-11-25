@@ -102,8 +102,8 @@ export const personal: PersonalConfig = {
 	email: "",
 	github: "",
 	wechatQr: "",
-	websiteQrTarget: "https://example.com/",
-	websiteQrIsDemo: true,
+	websiteQrTarget: "https://mrjackc.github.io/",
+	websiteQrIsDemo: false,
 	websites: [
 		{
 			title: "我的博客",
