@@ -1,0 +1,30 @@
+.back-blog {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  margin-left: 16px;
+  padding: 6px 0;
+  color: var(--mint);
+  text-decoration: none;
+}
+
+.back-blog:hover { text-decoration: underline; }
+.back-blog:focus-visible { outline: 2px solid var(--mint); outline-offset: 3px; }
+.loading-message { margin: auto; padding: 32px; text-align: center; }
+.loading-message .back-blog { margin-left: 0; }
+.scene-unavailable {
+  position: absolute;
+  z-index: 3;
+  right: 16px;
+  bottom: 70px;
+  max-width: 220px;
+  padding: 12px;
+  border-radius: 6px;
+  background: #101b2bee;
+  color: var(--text);
+}
+
+@media (max-width: 490px) {
+  footer { flex-wrap: wrap; height: auto; min-height: 48px; gap: 4px 12px; padding-block: 8px; }
+  .back-blog { margin-left: 12px; }
+}

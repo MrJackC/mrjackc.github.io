@@ -106,6 +106,14 @@ export const personal: PersonalConfig = {
 	websiteQrIsDemo: false,
 	websites: [
 		{
+			title: "电厂大屏",
+			description: "探索三维厂区、设备状态与工艺线路，体验智慧电厂运行大屏。",
+			url: "/plant/",
+			label: "三维交互 · 演示数据",
+			icon: "spark",
+			tone: "sage",
+		},
+		{
 			title: "我的博客",
 			description: "记录、整理与不定期的灵感更新。",
 			url: "/blog/",
